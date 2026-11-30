@@ -214,6 +214,15 @@ textarea:focus{border-color:var(--accent);outline:none}
 .inbox-q .chip{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:4px 6px 4px 10px}
 .inbox-q .chip button{border:0;background:transparent;font-weight:800;padding:0 4px;color:inherit}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mic{flex:none;width:52px;border:0;border-radius:14px;background:var(--fg);color:var(--bg);display:grid;place-items:center;align-self:stretch}
+.mic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.srcrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.srcrow:first-of-type{border-top:0}
+.srcrow span{min-width:0}
+.srcrow small{display:block;color:var(--muted);font-size:.82rem}
+.srcrow input{width:22px;height:22px;flex:none;accent-color:var(--done)}
+.ok-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--done);margin-right:6px}
+.no-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--late);margin-right:6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -231,7 +240,8 @@ textarea:focus{border-color:var(--accent);outline:none}
       </div>
     </div>
     <form class="quick" id="quick" autocomplete="off">
-      <textarea id="quick-input" rows="1" placeholder="Säg eller skriv allt du tänker på" aria-label="Säg eller skriv det som behöver göras" maxlength="4000"></textarea>
+      <textarea id="quick-input" rows="1" placeholder="Skriv eller prata in" aria-label="Säg eller skriv det som behöver göras" maxlength="4000"></textarea>
+      <button class="mic" type="button" id="mic" hidden aria-label="Prata in"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="btn primary" type="submit">Lägg till</button>
     </form>
     <nav class="tabs" role="tablist">
@@ -473,6 +483,13 @@ function renderToday(){
   if(me){
     const q = focusQueue();
     h += `<button class="focus-cta" data-act="focus"><span class="picto">${q.length?pictogram(q[0]):ICONS.check}</span><span class="txt"><span class="lbl">Nu</span><span class="t">${q.length?esc(q[0].title):"Allt klart för idag"}</span></span><span class="go">En sak i taget</span></button>`;
+  }
+  if(chef.inbox.items.length || chef.busy==="inbox"){
+    const n = chef.inbox.items.length, res = chef.inbox.result;
+    const msg = chef.busy==="inbox" ? `läser ${n} ${n===1?"ny sak":"nya saker"} från telefonen …`
+      : res ? (res.items.length ? `hittade ${res.items.length} ${res.items.length===1?"uppgift":"uppgifter"} i sms, mejl och samtal. Vilka ska in?` : `har läst allt nytt. Inget behöver göras.`)
+      : `har ${n} ${n===1?"ny sak":"nya saker"} att gå igenom.`;
+    h += `<div class="nudge"><p><strong>Chefen</strong> ${msg}</p><button class="btn primary" data-act="go-inbox">Visa</button></div>`;
   }
   if(android && me && !remindSettings() && !readOnly){
     h += `<div class="nudge"><p><strong>Ska telefonen påminna dig?</strong> Varje dag kl 07:30 och 17:30 får du veta vad som är ditt idag. Då är det telefonen som säger till, inte någon annan.</p><div class="btnrow" style="margin:0"><button class="btn primary" data-act="remind-yes">Ja tack</button><button class="btn ghost" data-act="remind-no" style="color:inherit;border-color:currentColor">Inte nu</button></div></div>`;
@@ -742,21 +759,40 @@ function normTask(x){
 
 /* ---------- Inkorg: sms, mejl, kalender, samtalsutskrifter ---------- */
 const SRC = {sms:"Sms", kalender:"Kalender", delat:"Delad text", inklistrat:"Inklistrad text"};
-function inboxAdd(items, auto){
-  items.forEach(it=>chef.inbox.items.push({source:String(it.source||"delat"), title:String(it.title||"").slice(0,140), text:String(it.text||"").slice(0,12000), at:Number(it.at)||Date.now()}));
-  chef.inbox.items = chef.inbox.items.slice(-30);
+function saveInbox(){ ls.set("hemmet.inbox", JSON.stringify({items:chef.inbox.items, result:chef.inbox.result})); }
+try { const sv = JSON.parse(ls.get("hemmet.inbox")||"null"); if(sv){ chef.inbox.items = Array.isArray(sv.items) ? sv.items : []; chef.inbox.result = sv.result || null; } } catch {}
+function goInbox(){
   tab = "chef"; ls.set("hemmet.tab", tab);
   if(focus.open) closeFocus();
   render();
   const card = $("#c-inbox-card"); if(card) card.scrollIntoView({block:"start"});
-  if(auto && !chef.inbox.result){
-    if(sampleFn && !chef.off && !chef.busy) runInbox(); else chef.inbox.auto = true;
-  }
+}
+/* show: the person sent it here on purpose (Dela → Hemmet), so open the inbox. */
+function inboxAdd(items, auto, show){
+  items.forEach(it=>chef.inbox.items.push({source:String(it.source||"delat"), title:String(it.title||"").slice(0,140), text:String(it.text||"").slice(0,12000), at:Number(it.at)||Date.now()}));
+  chef.inbox.items = chef.inbox.items.slice(-60);
+  saveInbox();
+  if(show) goInbox(); else render();
+  if(auto) inboxAuto();
+}
+function inboxAuto(){
+  if(chef.inbox.result || !chef.inbox.items.length) return;
+  if(sampleFn && !chef.off && !chef.busy) runInbox(); else chef.inbox.auto = true;
+}
+/* After a review, drop what the result covered; anything newer gets its own run. */
+function inboxDone(){
+  const covered = (chef.inbox.result && chef.inbox.result.covers) || chef.inbox.items.length;
+  chef.inbox.items = chef.inbox.items.slice(covered);
+  chef.inbox.result = null;
+  saveInbox();
+  inboxAuto();
 }
 async function runInbox(){
   const pasted = (chef.inbox.text||"").trim();
   if(pasted){ chef.inbox.items.push({source:"inklistrat", title:"", text:pasted.slice(0,12000), at:Date.now()}); chef.inbox.text=""; }
   if(!chef.inbox.items.length){ const i=$("#c-inbox"); if(i) i.focus(); return; }
+  const covers = chef.inbox.items.length;
+  saveInbox();
   const existing = tasks.filter(isActive).map(t=>t.title).join("; ").slice(0,6000);
   const texts = chef.inbox.items.map(it=>`### ${SRC[it.source]||"Text"}${it.title?": "+it.title:""}\n${it.text}`).join("\n\n").slice(0,60000);
   const speaker = me ? `Den som använder appen nu är ${name(me)} (${me}).` : "";
@@ -773,15 +809,16 @@ INKORG: texter som familjen har fått eller sparat: sms, mejl, kalenderhändelse
 ${texts}
 
 UPPGIFT:
-1) Skriv en kort sammanfattning (högst 90 ord) av det som är viktigt för familjen. Är en text ett samtal: skriv vad man kom överens om, vem som ska göra vad och när.
-2) Plocka ut allt som kräver att någon i familjen gör något (svara, boka, betala, köpa, lämna, hämta, packa, förbereda, ringa tillbaka …) och gör sysslor av det enligt reglerna. Räkna ut startInDays så att sysslan dyker upp i tid, ofta dagen innan något ska vara klart. Ett möte eller en tid blir en syssla som börjar den dagen, med klockslaget i titeln. Reklam, kvitton och sådant som inte kräver något blir inga sysslor. Hoppa över sådant som redan finns på tavlan. Säger texten vem som ska göra något, sätt owner till "a" eller "b", annars "any".
+1) Skriv en kort sammanfattning (högst 90 ord) av det som är viktigt för familjen. Är en text ett samtal: skriv vad man kom överens om, vem som ska göra vad och när. Mycket i inkorgen är brus (reklam, nyhetsbrev, kvitton, spel och sociala medier): hoppa över det utan att nämna det.
+2) Plocka ut allt som kräver att någon i familjen gör något (svara, boka, betala, köpa, lämna, hämta, packa, förbereda, ringa tillbaka …) och gör sysslor av det enligt reglerna. Räkna ut startInDays så att sysslan dyker upp i tid, ofta dagen innan något ska vara klart. Ett möte eller en tid blir en syssla som börjar den dagen, med klockslaget i titeln. Tänk som familjens chef och håll särskilt koll på: räkningar och förfallodatum (till exempel Kivra), skola och förskola, vårdtider (1177), paket att hämta, bil (besiktning, däck, service), försäkringar och abonnemang som löper ut, födelsedagar och kalas, samt missade samtal som behöver ringas tillbaka. Reklam, kvitton och sådant som inte kräver något blir inga sysslor. Hoppa över sådant som redan finns på tavlan. Säger texten vem som ska göra något, sätt owner till "a" eller "b", annars "any".
 
 Svara ENDAST med JSON, utan annan text:
 {"summary":"…","tasks":[{"title":"Betala fakturan för fritids","zone":"Räkningar & papper","min":5,"every":0,"startInDays":3,"owner":"any","project":null,"step":null,"why":"Sms från skolan, sista dag 5 dec."}]}
 Regler: ${RULES} every är antal dagar mellan gångerna (0 = bara en gång). project är ett kort projektnamn om sysslan är ett steg i ett större projekt, annars null. step är stegets nummer, annars null. why har högst 15 ord och säger vilken text sysslan kommer från.`, {cache:false});
   if(r===null) return;
   const items = (Array.isArray(r && r.tasks) ? r.tasks : []).map(normTask).filter(Boolean).slice(0,40);
-  chef.inbox.result = {summary:String((r && r.summary)||"").slice(0,1500), items};
+  chef.inbox.result = {summary:String((r && r.summary)||"").slice(0,1500), items, covers:covers};
+  saveInbox();
   render();
 }
 
@@ -829,10 +866,10 @@ function renderChef(){
   const ib = chef.inbox;
   const sInbox = `<section class="block card" id="c-inbox-card"><h3>Inkorg: sms, mejl, kalender och samtal</h3>
     <p class="hint">Chefen läser det ni skickar hit, sammanfattar det och föreslår uppgifter. Inget läggs in förrän ni har bockat för.</p>
-    ${android ? `<div class="btnrow" style="margin-top:0"><button class="btn primary" data-chef="inbox-sms">Hämta sms</button><button class="btn primary" data-chef="inbox-cal">Hämta kalendern</button></div>
+    ${android ? `<div class="btnrow" style="margin-top:0"><button class="btn primary" data-chef="inbox-collect">Leta efter nytt</button><button class="btn ghost" data-chef="inbox-sms">Välj sms</button><button class="btn ghost" data-chef="inbox-cal">Välj ur kalendern</button></div>
       <p class="hint" style="margin:10px 0 0">Från Outlook, Meddelanden eller en samtalsutskrift: tryck <b>Dela</b> och välj <b>Hemmet</b>. Outlook-kalendern syns här om kalendersynk är på i Outlook-appen.</p>`
       : `<p class="hint" style="margin:0">I Hemmet-appen för Android kan Chefen hämta sms och kalender direkt, och ni kan dela mejl och samtalsutskrifter dit.</p>`}
-    ${ib.items.length ? `<div class="inbox-q">${ib.items.map((it,i)=>`<span class="chip">${esc(SRC[it.source]||"Text")}${it.title?": "+esc(it.title.slice(0,40)):""}<button type="button" data-chef="inbox-remove" data-i="${i}" aria-label="Ta bort">×</button></span>`).join("")}</div>` : ""}
+    ${ib.items.length ? `<p class="hint" style="margin:10px 0 0">${ib.items.length} ${ib.items.length===1?"sak":"saker"} i inkorgen${ib.result && ib.result.covers<ib.items.length?`, varav ${ib.items.length-ib.result.covers} nya sedan Chefen läste`:""}.</p><div class="inbox-q">${ib.items.slice(0,12).map((it,i)=>`<span class="chip">${esc(SRC[it.source]||"Text")}${it.title?": "+esc(it.title.slice(0,40)):""}<button type="button" data-chef="inbox-remove" data-i="${i}" aria-label="Ta bort">×</button></span>`).join("")}</div>` : ""}
     <div class="field"><label for="c-inbox">Klistra in text</label><textarea id="c-inbox" rows="3" placeholder="T.ex. ett sms från förskolan, ett mejl eller en utskrift av ett samtal">${esc(ib.text)}</textarea></div>
     ${busyBox("inbox")}${errBox("inbox")}
     ${ib.result ? `${ib.result.summary?`<div class="chef-msg"><b>Sammanfattning</b><p>${esc(ib.result.summary)}</p></div>`:""}
@@ -841,7 +878,8 @@ function renderChef(){
       : `<div style="margin-top:12px"><button class="btn primary" data-chef="inbox-run" ${dis}>Låt Chefen läsa</button></div>`}
   </section>`;
 
-  const order = profile.planMadeAt ? [sInbox, sWeek, sProj, sProfile, sPlan] : [sProfile, sPlan, sInbox, sProj, sWeek];
+  const sSources = sourcesCard();
+  const order = profile.planMadeAt ? [sInbox, sSources, sWeek, sProj, sProfile, sPlan] : [sProfile, sPlan, sInbox, sSources, sProj, sWeek];
   return h + order.join("");
 }
 
@@ -883,11 +921,14 @@ async function onChef(b){
   if(a==="inbox-run") return runInbox();
   if(a==="inbox-sms"){ try { android.pickSms(7); } catch {} return; }
   if(a==="inbox-cal"){ try { android.pickCalendar(14); } catch {} return; }
-  if(a==="inbox-remove"){ chef.inbox.items.splice(+b.dataset.i,1); return render(); }
-  if(a==="inbox-cancel"){ chef.inbox.items=[]; chef.inbox.result=null; return render(); }
+  if(a==="inbox-remove"){ chef.inbox.items.splice(+b.dataset.i,1); saveInbox(); return render(); }
+  if(a==="inbox-cancel"){ inboxDone(); return render(); }
+  if(a==="inbox-collect"){ try { android.collectNow(); } catch {} toast("Chefen tittar efter nytt på telefonen …"); return; }
+  if(a==="access"){ try { android.requestAccess(); } catch {} return; }
+  if(a==="notif-access"){ try { android.openNotificationAccess(); } catch {} return; }
   if(a==="inbox-add"){
     const created = await addItems(chef.inbox.result.items);
-    chef.inbox.items=[]; chef.inbox.result=null;
+    inboxDone();
     toast(`${created.length} ${created.length===1?"uppgift":"uppgifter"} inlagda`, async ()=>{ for(const t of created) await store.deleteTask(t.id); });
     render(); return;
   }
@@ -1075,9 +1116,52 @@ function pollAndroid(){
   if(!android || document.visibilityState!=="visible") return;
   let r; try { r = JSON.parse(android.takePending()); } catch { return; }
   if(r && r.command==="nu") openFocus();
-  if(r && Array.isArray(r.items) && r.items.length) inboxAdd(r.items, true);
+  if(!r || !Array.isArray(r.items) || !r.items.length) return;
+  const voice = r.items.filter(i=>i.source==="röst"), rest = r.items.filter(i=>i.source!=="röst");
+  voice.forEach(i=>quickAdd(String(i.text||"")));
+  if(rest.length) inboxAdd(rest, true, rest.some(i=>i.source==="delat"));
 }
-if(android){ setInterval(pollAndroid, 1500); document.addEventListener("visibilitychange", pollAndroid); }
+if(android){
+  setInterval(pollAndroid, 1500);
+  document.addEventListener("visibilitychange", ()=>{ pollAndroid(); if(document.visibilityState==="visible" && tab==="chef") render(); });
+  $("#mic").hidden = false;
+  $("#mic").addEventListener("click", ()=>{ try { android.listen(); } catch {} });
+}
+
+/* Vad Chefen får läsa på telefonen (bara i Android-appen) */
+const CHAT_APPS = new Set(["com.whatsapp","com.facebook.orca","org.thoughtcrime.securesms","org.telegram.messenger","com.snapchat.android","com.instagram.android","com.discord","com.facebook.katana","com.zhiliaoapp.musically","com.google.android.youtube","com.spotify.music"]);
+let srcStatus = null;
+function androidStatus(){ try { srcStatus = JSON.parse(android.status()); } catch { srcStatus = {}; } return srcStatus; }
+function sourcesCard(){
+  if(!android) return "";
+  const st = androidStatus(); const src = st.sources || {}; const apps = st.apps || {};
+  const appOn = pkg => (src.apps && pkg in src.apps) ? !!src.apps[pkg] : !CHAT_APPS.has(pkg);
+  const missing = ["sms","calls","contacts","mic","audio","calendar"].filter(k=>st[k]===false);
+  const dot = ok => `<span class="${ok?"ok-dot":"no-dot"}"></span>`;
+  const row = (key, label, hint, ok) => `<label class="srcrow"><span>${dot(ok)}${esc(label)}<small>${esc(hint)}</small></span><input type="checkbox" data-src="${key}" ${src[key]!==false?"checked":""}></label>`;
+  const appRows = Object.keys(apps).sort((a,b)=>String(apps[a]).localeCompare(String(apps[b]),"sv")).map(pkg=>`<label class="srcrow"><span>${esc(apps[pkg])}<small>${CHAT_APPS.has(pkg)?"Privata chattar, av från början":"Notiser"}</small></span><input type="checkbox" data-app="${esc(pkg)}" ${appOn(pkg)?"checked":""}></label>`).join("");
+  return `<section class="block card"><h3>Det här läser Chefen på telefonen</h3>
+    <p class="hint">Allt stannar på telefonen tills du öppnar Hemmet. Då läser Chefen det nya och föreslår uppgifter. Inloggningskoder och BankID läses aldrig.</p>
+    ${missing.length ? `<div class="banner warn" style="margin-bottom:10px">Hemmet saknar tillgång till ${missing.length===1?"en sak":missing.length+" saker"} på telefonen.</div><button class="btn primary" data-chef="access">Ge Hemmet tillgång</button>` : ""}
+    ${row("sms","Sms","Nya sms sedan sist", st.sms!==false)}
+    ${row("calls","Missade samtal","Samtal som ingen har ringt tillbaka", st.calls!==false)}
+    ${row("recordings","Inspelade samtal","Görs om till text på telefonen och sammanfattas", st.audio!==false && st.mic!==false)}
+    ${st.transcribeNow ? `<p class="hint">Gör text av: ${esc(st.transcribeNow)} …</p>` : ""}
+    ${st.recQueue ? `<p class="hint">${st.recQueue} samtal väntar på att bli text.</p>` : ""}
+    ${st.transcribeError ? `<p class="hint">Senaste samtalet gick inte att göra text av: ${esc(st.transcribeError)}. Dela då Samsungs egen utskrift till Hemmet i stället.</p>` : ""}
+    <div class="srcrow"><span>${dot(!!st.notifAccess)}Notiser från appar<small>Mejl (Outlook, Gmail), Kivra, skolappar, paket och liknande</small></span>${st.notifAccess?"":`<button class="small" data-chef="notif-access">Slå på</button>`}</div>
+    ${appRows ? `<div style="padding-left:16px">${appRows}</div>` : (st.notifAccess ? `<p class="hint">Apparna dyker upp här när de har skickat en notis.</p>` : "")}
+  </section>`;
+}
+function saveSources(){
+  if(!android) return;
+  const st = srcStatus || androidStatus(); const src = Object.assign({sms:true, calls:true, recordings:true, apps:{}}, st.sources||{});
+  src.apps = Object.assign({}, src.apps||{});
+  document.querySelectorAll("[data-src]").forEach(el=>{ src[el.dataset.src] = el.checked; });
+  document.querySelectorAll("[data-app]").forEach(el=>{ src.apps[el.dataset.app] = el.checked; });
+  try { android.setSources(JSON.stringify(src)); } catch {}
+  srcStatus = null;
+}
 
 /* ---------- edit sheet ---------- */
 let editing = null, confirmDel = false;
@@ -1178,16 +1262,20 @@ $("#toast-undo").addEventListener("click", async ()=>{ const f=undoFn; $("#toast
 function askWho(){ toast("Välj vem du är uppe till höger först"); $("#who").scrollIntoView({block:"nearest"}); }
 ["a","b"].forEach(p=>$("#who-"+p).addEventListener("click",()=>{ me=p; ls.set("hemmet.me",p); render(); }));
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{ tab=b.dataset.tab; ls.set("hemmet.tab",tab); render(); window.scrollTo(0,0); }));
-$("#quick").addEventListener("submit", async e=>{
+$("#quick").addEventListener("submit", e=>{
   e.preventDefault();
   const q=$("#quick-input"); const v=q.value.trim(); if(!v||readOnly) return;
   q.value=""; growQuick(); q.blur();
+  quickAdd(v);
+});
+async function quickAdd(v){
+  v = v.trim(); if(!v || readOnly) return;
   const ai = !!(sampleFn && !chef.off);
   const t={id:uid(), title:v.length>90?v.slice(0,87)+"…":v, raw:v, zone:"Övrigt", owner:"any", min:5, every:0, dueAt:startOfDay(), createdAt:Date.now(), createdBy:me||null, claimedBy:null, pending:ai};
   try { await store.saveTask(t); } catch { toast("Det gick inte att spara. Försök igen."); return; }
   if(ai){ toast("Chefen delar upp det i sysslor …"); breakdown(t, v); }
   else toast("Det ligger nu bland de fria");
-});
+}
 function growQuick(){ const q=$("#quick-input"); q.style.height="auto"; q.style.height=Math.min(q.scrollHeight+4,200)+"px"; }
 $("#quick-input").addEventListener("input", growQuick);
 $("#quick-input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); $("#quick").requestSubmit(); } });
@@ -1200,6 +1288,7 @@ $("#main").addEventListener("input", e=>{
 $("#main").addEventListener("change", async e=>{
   const el = e.target;
   if(el.id==="c-note"){ const note=el.value.trim().slice(0,1000); chef.noteDraft=null; if(note!==(profile.note||"")){ profile={...profile, note}; try { await store.saveProfile(profile); } catch {} } }
+  if(el.dataset.src || el.dataset.app){ saveSources(); return; }
   if(el.id==="c-photo"){ chef.projFile = el.files && el.files[0] || null; render(); }
   if(el.dataset.pick){ const src = el.dataset.pick==="plan" ? chef.plan : el.dataset.pick==="inbox" ? chef.inbox.result : chef.proj; if(src && src.items[+el.dataset.i]) src.items[+el.dataset.i].on = el.checked; }
 });
@@ -1210,6 +1299,7 @@ $("#main").addEventListener("click", async e=>{
   if(act==="new") return openSheet(null);
   if(act==="go-chef"){ tab="chef"; ls.set("hemmet.tab",tab); render(); window.scrollTo(0,0); return; }
   if(act==="focus") return openFocus();
+  if(act==="go-inbox") return goInbox();
   if(act==="remind-yes"){ saveRemind({on:true, times:["07:30","17:30"]}); toast("Klart! Telefonen påminner dig 07:30 och 17:30."); return; }
   if(act==="remind-no"){ saveRemind({on:false, times:["07:30","17:30"]}); return; }
   if(act==="save-names"){

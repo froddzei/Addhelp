@@ -3,7 +3,9 @@
 Idéer som ska byggas in i Hemmet längre fram.
 
 ## Klart (Android-appen, se android/README.md)
-- Hämta sms som man väljer själv. Chefen sammanfattar och föreslår uppgifter.
+- Appen samlar själv in nya sms, missade samtal, inspelade samtal (görs om till text på telefonen) och notiser från appar som Outlook och Kivra. Chefen sammanfattar och föreslår uppgifter.
+- Prata in saker med mikrofonknappen.
+- Installation och behörigheter från datorn med adb (android/install.sh).
 - Hämta kalenderhändelser, även Outlook om kalendersynk är på i Outlook-appen.
 - Dela mejl, sms och samtalsutskrifter till Hemmet.
 - Påminnelser och Nu-läge (en sak i taget med klocka, tidtagare och uppläsning).

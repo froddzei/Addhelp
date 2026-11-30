@@ -18,6 +18,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.CalendarContract;
+import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -53,7 +55,7 @@ public class MainActivity extends Activity {
         "claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "cloudflare.com"
     };
     static final long DAY = 86400000L;
-    static final int REQ_FILE = 11, REQ_PERM = 12;
+    static final int REQ_FILE = 11, REQ_PERM = 12, REQ_VOICE = 13, REQ_ACCESS = 14;
     static final Pattern CODE_SMS = Pattern.compile(
         "(?is).*(kod|code|verifier|engångs|lösenord|password|bankid|otp).*\\b\\d{4,8}\\b.*");
 
@@ -63,10 +65,11 @@ public class MainActivity extends Activity {
     boolean ttsReady;
     final Handler ui = new Handler(Looper.getMainLooper());
 
-    // Items waiting for the board to pick up (SMS, calendar events, shared text).
-    final JSONArray pending = new JSONArray();
+    // Collected items wait in Store (on the phone) until the board picks them up.
+    final Object lock = new Object();
     String pendingCommand = null;
-    long lastBridgeContact = 0;
+    volatile long lastBridgeContact = 0;
+    boolean transcribing = false;
 
     Runnable afterPermission;
     String permissionAsked;
@@ -167,49 +170,115 @@ public class MainActivity extends Activity {
             CharSequence text = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
             String subject = i.getStringExtra(Intent.EXTRA_SUBJECT);
             if (text != null && text.length() > 0) {
-                addPending("delat", subject == null ? "" : subject, text.toString(), System.currentTimeMillis());
+                long now = System.currentTimeMillis();
+                Store.add(this, "delat", subject == null ? "" : subject, text.toString(), now, null);
                 toast("Chefen har fått texten");
+                shareFallback(text.toString(), now);
             }
             i.setAction(null);
         }
         String cmd = i.getStringExtra("cmd");
         if (cmd != null) {
-            synchronized (pending) { pendingCommand = cmd; }
+            synchronized (lock) { pendingCommand = cmd; }
             i.removeExtra("cmd");
         }
     }
 
     void addPending(String source, String title, String text, long at) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("source", source);
-            o.put("title", title);
-            o.put("text", text.length() > 6000 ? text.substring(0, 6000) : text);
-            o.put("at", at);
-            synchronized (pending) { pending.put(o); }
-        } catch (Exception ignored) { }
-        // If the board has not picked it up after a while, fall back to the clipboard.
+        Store.add(this, source, title, text, at, null);
+    }
+
+    /** If the board never picks the text up (bridge not reachable in this view), put it on the clipboard. */
+    void shareFallback(final String text, final long at) {
         ui.postDelayed(new Runnable() {
-            @Override public void run() { clipboardFallback(); }
+            @Override public void run() {
+                if (lastBridgeContact >= at) return;
+                ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("Hemmet", text));
+                toast("Texten är kopierad. Klistra in den i Chefens inkorg.");
+            }
         }, 9000);
     }
 
-    void clipboardFallback() {
-        StringBuilder sb = new StringBuilder();
-        synchronized (pending) {
-            if (pending.length() == 0) return;
-            for (int k = 0; k < pending.length(); k++) {
-                JSONObject o = pending.optJSONObject(k);
-                if (o == null) continue;
-                if (sb.length() > 0) sb.append("\n\n");
-                String t = o.optString("title");
-                if (t.length() > 0) sb.append(t).append("\n");
-                sb.append(o.optString("text"));
-            }
+    // ---------- access to the phone ----------
+
+    static final String[] ACCESS = {
+        "android.permission.READ_SMS", "android.permission.READ_CALL_LOG", "android.permission.READ_CONTACTS",
+        "android.permission.READ_CALENDAR", "android.permission.RECORD_AUDIO"
+    };
+
+    /** Asks for everything Chefen can use in one go (adb can grant the same without dialogs). */
+    void requestAccess() {
+        ArrayList<String> need = new ArrayList<String>();
+        for (String p : ACCESS) if (!hasPermission(p)) need.add(p);
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (!hasPermission("android.permission.READ_MEDIA_AUDIO")) need.add("android.permission.READ_MEDIA_AUDIO");
+            if (!hasPermission("android.permission.POST_NOTIFICATIONS")) need.add("android.permission.POST_NOTIFICATIONS");
+        } else if (!hasPermission("android.permission.READ_EXTERNAL_STORAGE")) {
+            need.add("android.permission.READ_EXTERNAL_STORAGE");
         }
-        ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("Hemmet", sb.toString()));
-        toast("Texten är kopierad. Klistra in den i Chefens inkorg.");
+        if (need.isEmpty()) {
+            if (!notifAccessEnabled()) openNotificationAccess();
+            else collectInBackground();
+            return;
+        }
+        requestPermissions(need.toArray(new String[0]), REQ_ACCESS);
+    }
+
+    boolean notifAccessEnabled() {
+        String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return flat != null && flat.contains(getPackageName());
+    }
+
+    void openNotificationAccess() {
+        try {
+            startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+            toast("Slå på Hemmet i listan, så kan Chefen läsa notiser från mejl och andra appar.");
+        } catch (Exception e) {
+            toast("Öppna Inställningar → Meddelanden → Åtkomst till aviseringar och slå på Hemmet.");
+        }
+    }
+
+    void collectInBackground() {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                Collector.scan(MainActivity.this);
+                ui.post(new Runnable() { @Override public void run() { processRecordings(); } });
+            }
+        }, "hemmet-collect").start();
+    }
+
+    /** Transcribes queued call recordings one at a time while the app is open. */
+    void processRecordings() {
+        if (transcribing || !hasPermission("android.permission.RECORD_AUDIO")) return;
+        final SharedPreferences p = Store.prefs(this);
+        final JSONObject job;
+        try {
+            JSONArray q = new JSONArray(p.getString("recQueue", "[]"));
+            if (q.length() == 0) return;
+            job = q.getJSONObject(0);
+            q.remove(0);
+            p.edit().putString("recQueue", q.toString()).apply();
+        } catch (Exception e) {
+            return;
+        }
+        transcribing = true;
+        p.edit().putString("transcribeNow", job.optString("name")).apply();
+        Transcriber.run(this, Uri.parse(job.optString("uri")), new Transcriber.Done() {
+            @Override public void done(String text, String error) {
+                transcribing = false;
+                p.edit().remove("transcribeNow").apply();
+                String name = job.optString("name").replaceAll("\\.[A-Za-z0-9]+$", "").replace('_', ' ');
+                if (text != null) {
+                    Store.add(MainActivity.this, "samtal", "Samtal: " + name, "Utskrift av inspelat samtal (" + name + "):\n" + text,
+                        job.optLong("at"), "r:" + job.optLong("id"));
+                    p.edit().remove("transcribeError").apply();
+                } else {
+                    p.edit().putString("transcribeError", name + ": " + error).apply();
+                }
+                processRecordings();
+            }
+        });
     }
 
     // ---------- permissions ----------
@@ -226,6 +295,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == REQ_ACCESS) {
+            if (!notifAccessEnabled()) openNotificationAccess();
+            collectInBackground();
+            return;
+        }
         if (code != REQ_PERM) return;
         Runnable r = afterPermission;
         afterPermission = null;
@@ -409,6 +483,15 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
+        if (req == REQ_VOICE) {
+            if (result == RESULT_OK && data != null) {
+                ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty() && r.get(0) != null && !r.get(0).trim().isEmpty()) {
+                    Store.add(this, "röst", "", r.get(0).trim(), System.currentTimeMillis(), null);
+                }
+            }
+            return;
+        }
         if (req == REQ_FILE) {
             if (fileCallback != null) fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCallback = null;
@@ -440,12 +523,31 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        collectInBackground();
     }
 
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
         super.onDestroy();
+    }
+
+    void listen() {
+        withPermission("android.permission.RECORD_AUDIO", new Runnable() {
+            @Override public void run() {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "sv-SE");
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Säg allt som behöver göras");
+                i.putExtra("android.speech.extras.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
+                i.putExtra("android.speech.extras.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
+                try {
+                    startActivityForResult(i, REQ_VOICE);
+                } catch (Exception e) {
+                    toast("Telefonen har ingen röstinmatning. Använd mikrofonen på tangentbordet.");
+                }
+            }
+        });
     }
 
     void toast(final String msg) {
@@ -470,11 +572,8 @@ public class MainActivity extends Activity {
             lastBridgeContact = System.currentTimeMillis();
             try {
                 JSONObject o = new JSONObject();
-                synchronized (pending) {
-                    JSONArray items = new JSONArray();
-                    for (int k = 0; k < pending.length(); k++) items.put(pending.get(k));
-                    while (pending.length() > 0) pending.remove(0);
-                    o.put("items", items);
+                synchronized (lock) {
+                    o.put("items", Store.takeAll(MainActivity.this));
                     o.put("command", pendingCommand == null ? JSONObject.NULL : pendingCommand);
                     pendingCommand = null;
                 }
@@ -492,10 +591,48 @@ public class MainActivity extends Activity {
                 o.put("calendar", hasPermission("android.permission.READ_CALENDAR"));
                 o.put("notifications", Build.VERSION.SDK_INT < 33 || hasPermission("android.permission.POST_NOTIFICATIONS"));
                 o.put("reminders", Reminders.load(MainActivity.this));
+                o.put("calls", hasPermission("android.permission.READ_CALL_LOG"));
+                o.put("contacts", hasPermission("android.permission.READ_CONTACTS"));
+                o.put("mic", hasPermission("android.permission.RECORD_AUDIO"));
+                o.put("audio", hasPermission(Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE"));
+                o.put("notifAccess", notifAccessEnabled());
+                o.put("sources", Store.sources(MainActivity.this));
+                o.put("apps", Store.apps(MainActivity.this));
+                SharedPreferences p = Store.prefs(MainActivity.this);
+                o.put("transcribeNow", p.getString("transcribeNow", ""));
+                o.put("transcribeError", p.getString("transcribeError", ""));
+                o.put("recQueue", new JSONArray(p.getString("recQueue", "[]")).length());
+                o.put("android", Build.VERSION.SDK_INT);
                 return o.toString();
             } catch (Exception e) {
                 return "{}";
             }
+        }
+
+        @JavascriptInterface
+        public void listen() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.listen(); } });
+        }
+
+        @JavascriptInterface
+        public void requestAccess() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.requestAccess(); } });
+        }
+
+        @JavascriptInterface
+        public void openNotificationAccess() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.openNotificationAccess(); } });
+        }
+
+        @JavascriptInterface
+        public void collectNow() {
+            ui.post(new Runnable() { @Override public void run() { collectInBackground(); } });
+        }
+
+        /** {"sms":true,"calls":true,"recordings":true,"apps":{"com.whatsapp":true}} */
+        @JavascriptInterface
+        public void setSources(String json) {
+            Store.setSources(MainActivity.this, json);
         }
 
         @JavascriptInterface

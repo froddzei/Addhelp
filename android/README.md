@@ -2,7 +2,8 @@
 
 Appen visar er delade tavla och ger den tillgång till telefonen:
 
-- **Sms**: Chefen kan läsa de sms du väljer i en lista. Inloggningskoder (BankID, verifieringskoder) visas aldrig.
+- **Samlar in själv**: nya sms, missade samtal som ingen ringt tillbaka, inspelade samtal (görs om till text på telefonen) och notiser från appar som Outlook, Gmail och Kivra. Privata chattappar är avstängda från början. Inloggningskoder och BankID läses aldrig.
+- **Prata in**: mikrofonknappen gör tal till text, och Chefen delar upp det i sysslor.
 - **Kalender**: händelser de närmaste två veckorna, även från Outlook om kalendersynk är på i Outlook-appen.
 - **Dela till Hemmet**: mejl från Outlook, sms eller en samtalsutskrift. Tryck Dela och välj Hemmet, så läser Chefen texten och föreslår uppgifter.
 - **Påminnelser**: telefonen säger till om dagens sysslor vid valda tider, och när tiden är ute i Nu-läget.
@@ -10,22 +11,21 @@ Appen visar er delade tavla och ger den tillgång till telefonen:
 
 Inget läggs in på tavlan förrän du bockat för det.
 
-## Installera
+## Installera från datorn (rekommenderas)
 
-1. Ladda ner `dist/hemmet.apk` till telefonen och öppna filen.
-2. Samsung: om installationen stoppas, stäng tillfälligt av **Inställningar → Säkerhet och integritet → Automatisk blockering**.
-3. Tillåt installation från appen du öppnade filen med (till exempel Mina filer eller Chrome).
-4. Om Play Protect varnar: välj **Mer information → Installera ändå**. Varningen kommer för att appen kan läsa sms.
-5. Öppna Hemmet och logga in på Claude. Välj **Fortsätt med e-post**, eftersom Google-inloggning inte fungerar i appar som visar en webbsida.
-6. Om sms-tillståndet är gråmarkerat: **Inställningar → Appar → Hemmet → ⋮ → Tillåt begränsade inställningar**.
+Då ges alla behörigheter direkt och du behöver inte trycka något på telefonen.
 
-Med adb från en dator på samma nätverk:
+- **USB-kabel (enklast):** koppla in telefonen, godkänn "USB-felsökning" en gång, kör `./install.sh`.
+- **Wi-Fi:** under Utvecklaralternativ → Trådlös felsökning syns en IP-adress och port, och under "Para ihop enhet med parningskod" en parningsport och en kod:
+  `./install.sh 192.168.1.163:PORT PARNINGSPORT KOD`
 
-```
-adb pair 192.168.1.163:<parningsport>   # koden från "Para ihop enhet med parningskod"
-adb connect 192.168.1.163:<port>
-adb install -r dist/hemmet.apk
-```
+Datorn behöver adb (Android SDK Platform Tools).
+
+## Installera direkt på telefonen
+
+Ladda ner `dist/hemmet.apk` och öppna den. På Samsung kan du behöva stänga av **Automatisk blockering** tillfälligt, och sedan ge behörigheterna under **Chefen → Det här läser Chefen → Ge Hemmet tillgång**.
+
+Logga in på Claude med **Fortsätt med e-post**, eftersom Google-inloggning inte fungerar i appar som visar en webbsida.
 
 ## Bygga
 
