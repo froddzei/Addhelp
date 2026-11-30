@@ -173,6 +173,47 @@ textarea:focus{border-color:var(--accent);outline:none}
 .assign ul{margin:6px 0 0;padding-left:18px;font-size:.92rem}
 @media (max-width:480px){.assign{grid-template-columns:1fr}}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
+/* Nu-läget: en sak i taget, med dagsperiod och klocka (inspirerat av kognitiva planeringsstöd) */
+:root{--p-night:#2b3a55;--p-night-ink:#ffffff;--p-morning:#fde9a8;--p-morning-ink:#3a2c00;--p-day:#cfe6f7;--p-day-ink:#123049;--p-afternoon:#d7eedd;--p-afternoon-ink:#163a24;--p-evening:#e6dcf5;--p-evening-ink:#2e1f4a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p-night:#0d1626;--p-night-ink:#dfe8ff;--p-morning:#4a3d10;--p-morning-ink:#fde9a8;--p-day:#1e3549;--p-day-ink:#cfe6f7;--p-afternoon:#1f3a2a;--p-afternoon-ink:#d7eedd;--p-evening:#33284a;--p-evening-ink:#e6dcf5}}
+:root[data-theme="dark"]{--p-night:#0d1626;--p-night-ink:#dfe8ff;--p-morning:#4a3d10;--p-morning-ink:#fde9a8;--p-day:#1e3549;--p-day-ink:#cfe6f7;--p-afternoon:#1f3a2a;--p-afternoon-ink:#d7eedd;--p-evening:#33284a;--p-evening-ink:#e6dcf5}
+.focus{position:fixed;inset:0;z-index:25;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+.focus-top{display:flex;align-items:center;gap:16px;background:var(--period);color:var(--period-ink);padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.focus-top .when{flex:1;min-width:0}
+.focus-top .day{font-family:var(--f-display);font-weight:800;font-size:1.45rem;line-height:1.1}
+.focus-top .clock{font-family:var(--f-display);font-weight:800;font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums;margin-top:4px}
+.focus-top .analog{width:76px;height:76px;flex:none}
+.focus-top .ftools{display:flex;flex-direction:column;gap:6px;flex:none}
+.focus-top button{background:transparent;color:inherit;border:2px solid currentColor;border-radius:12px;padding:7px 12px;font-weight:700}
+@media (max-width:480px){.focus-top{gap:12px}.focus-top .day{font-size:1.15rem}.focus-top .clock{font-size:2.1rem}.focus-top .analog{width:60px;height:60px}}
+.focus-body{flex:1;display:grid;place-items:center;padding-block:20px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.focus-card{width:100%;max-width:560px;background:var(--surface);border-radius:28px;box-shadow:var(--shadow);padding:26px 20px;display:grid;gap:16px;justify-items:center;text-align:center}
+.picto{width:104px;height:104px;border-radius:26px;background:var(--surface-2);display:grid;place-items:center;color:var(--fg)}
+.picto svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.picto.ok{background:var(--done);color:#fff}
+.focus-kicker{color:var(--muted);font-weight:700;font-size:.95rem}
+.focus-title{font-family:var(--f-display);font-weight:800;font-size:clamp(1.6rem,6vw,2.3rem);line-height:1.15;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.timer{display:grid;justify-items:center;gap:6px}
+.timer svg{width:min(190px,60vw);height:auto;max-width:100%}
+.timer .left{font-family:var(--f-display);font-weight:800;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.timer.up .left{color:var(--late)}
+.focus-actions{display:grid;gap:10px;width:100%}
+.focus-actions .row{display:flex;gap:10px}
+.focus-actions .row .btn{flex:1}
+.btn.big{font-size:1.25rem;padding:18px 16px;border-radius:18px}
+.btn.donebtn{background:var(--done);color:#fff}
+.focus-next{color:var(--muted);margin:0;font-size:.95rem}
+.focus-cta{margin-top:18px;width:100%;display:flex;align-items:center;gap:14px;border:0;text-align:left;background:var(--fg);color:var(--bg);border-radius:20px;padding:16px 18px}
+.focus-cta .picto{width:56px;height:56px;border-radius:16px;background:var(--accent);color:var(--accent-ink);flex:none}
+.focus-cta .picto svg{width:34px;height:34px}
+.focus-cta .txt{flex:1;min-width:0;display:grid;gap:2px}
+.focus-cta .lbl{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+.focus-cta .t{font-family:var(--f-display);font-weight:700;font-size:1.2rem;overflow-wrap:anywhere}
+.focus-cta .go{font-weight:700;color:var(--accent);white-space:nowrap}
+.inbox-q{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.inbox-q .chip{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;padding:4px 6px 4px 10px}
+.inbox-q .chip button{border:0;background:transparent;font-weight:800;padding:0 4px;color:inherit}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -190,7 +231,7 @@ textarea:focus{border-color:var(--accent);outline:none}
       </div>
     </div>
     <form class="quick" id="quick" autocomplete="off">
-      <textarea id="quick-input" rows="1" placeholder="Säg eller skriv allt du tänker på. T.ex. ”göra klart förrådet, panta burken, städa”" aria-label="Säg eller skriv det som behöver göras" maxlength="4000"></textarea>
+      <textarea id="quick-input" rows="1" placeholder="Säg eller skriv allt du tänker på" aria-label="Säg eller skriv det som behöver göras" maxlength="4000"></textarea>
       <button class="btn primary" type="submit">Lägg till</button>
     </form>
     <nav class="tabs" role="tablist">
@@ -215,6 +256,7 @@ textarea:focus{border-color:var(--accent);outline:none}
 <div class="sheet-bg" id="sheet-bg" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div>
 </div>
+<div class="focus" id="focus" hidden role="dialog" aria-modal="true" aria-label="En sak i taget"></div>
 <div class="toast" id="toast" hidden><span id="toast-text"></span><button id="toast-undo" type="button">Ångra</button></div>
 
 <script>
@@ -262,7 +304,11 @@ let mode = "loading";                          // "shared" | "local" | "loading"
 let readOnly = false;
 let profile = {have:[], note:""};             // hem/profile
 let sampleFn = null, sampleImages = false;
-const chef = {busy:null, ctl:null, err:"", errFor:"", off:false, plan:null, proj:null, week:null, projText:"", projFile:null, projFromTask:null, noteDraft:null};
+const chef = {busy:null, ctl:null, err:"", errFor:"", off:false, plan:null, proj:null, week:null, projText:"", projFile:null, projFromTask:null, noteDraft:null,
+  inbox:{items:[], text:"", result:null, auto:false}};
+/* The Hemmet Android app injects window.HemmetAndroid: SMS, calendar, shared text, reminders, speech. */
+const android = (()=>{ try { const a = window.HemmetAndroid; return a && typeof a.takePending==="function" ? a : null; } catch { return null; } })();
+const focus = {open:false, want:false, skipped:new Set(), running:null, tick:null, audio:null, lastMinute:-1};
 
 const name = p => (p==="a"||p==="b") ? ((settings?.names?.[p]) || (p==="a"?"Person A":"Person B")) : "Vem som helst";
 
@@ -303,6 +349,7 @@ async function connectSample(){
     sampleFn = s;
     try { const lim = await s.limits(); sampleImages = !!(lim && lim.images); } catch {}
     render();
+    if(chef.inbox.auto){ chef.inbox.auto=false; runInbox(); }
   } catch {}
 }
 async function connect(){
@@ -423,6 +470,13 @@ function renderToday(){
   if(!me){
     h += `<div class="banner warn" style="margin-top:18px">Tryck på ditt namn uppe till höger så visar tavlan <strong>dina</strong> sysslor.</div>`;
   }
+  if(me){
+    const q = focusQueue();
+    h += `<button class="focus-cta" data-act="focus"><span class="picto">${q.length?pictogram(q[0]):ICONS.check}</span><span class="txt"><span class="lbl">Nu</span><span class="t">${q.length?esc(q[0].title):"Allt klart för idag"}</span></span><span class="go">En sak i taget</span></button>`;
+  }
+  if(android && me && !remindSettings() && !readOnly){
+    h += `<div class="nudge"><p><strong>Ska telefonen påminna dig?</strong> Varje dag kl 07:30 och 17:30 får du veta vad som är ditt idag. Då är det telefonen som säger till, inte någon annan.</p><div class="btnrow" style="margin:0"><button class="btn primary" data-act="remind-yes">Ja tack</button><button class="btn ghost" data-act="remind-no" style="color:inherit;border-color:currentColor">Inte nu</button></div></div>`;
+  }
   if(!profile.planMadeAt && !readOnly){
     h += `<div class="nudge"><p><strong>Slipp skriva listor.</strong> Berätta för chefen hur ert hus ser ut, så lägger den in allt som behöver göras.</p><button class="btn primary" data-act="go-chef">Till chefen</button></div>`;
   }
@@ -502,6 +556,9 @@ function render(){
   $("#quick").hidden = readOnly;
   $("#mode-note").textContent = mode==="local" ? "Sparas bara på den här enheten." : mode==="shared" ? (readOnly?"Du kan titta men inte ändra.":"Delad lista. Ändringar syns direkt för er båda.") : "";
   if(!loaded.tasks || !loaded.settings) return;
+  if(focus.want){ focus.want=false; openFocus(); }
+  if(focus.open) renderFocus();
+  syncReminders();
   const main = $("#main");
   const ae = document.activeElement;
   if(ae && main.contains(ae) && (ae.tagName==="TEXTAREA" || (ae.tagName==="INPUT" && ae.type!=="checkbox" && ae.type!=="file"))){ dirty = true; return; }
@@ -669,16 +726,63 @@ Regler: ${RULES} every är antal dagar mellan gångerna (0 = bara en gång). pro
     if(msg) toast("Chefen kunde inte dela upp det just nu. Det ligger kvar som det är.");
     return;
   }
-  const items = (Array.isArray(r && r.tasks) ? r.tasks : []).map(x=>{
-    const it = normItem(x); if(!it) return null;
-    const project = x.project ? String(x.project).trim().slice(0,30) : null;
-    return {...it, owner:(x.owner==="a"||x.owner==="b")?x.owner:"any", project, step: project ? Math.max(1,Math.round(Number(x.step)||1)) : null, zone: project ? "Projekt: "+project : it.zone};
-  }).filter(Boolean).slice(0,40);
+  const items = (Array.isArray(r && r.tasks) ? r.tasks : []).map(normTask).filter(Boolean).slice(0,40);
   const created = await addItems(items);
   try { await store.deleteTask(raw.id); } catch {}
   const restore = async ()=>{ for(const t of created) await store.deleteTask(t.id); await store.saveTask({...raw, pending:false}); };
   if(!created.length) toast("Det verkar redan finnas på tavlan", restore);
   else toast(`Chefen gjorde ${created.length} ${created.length===1?"syssla":"sysslor"} av det`, restore);
+}
+
+function normTask(x){
+  const it = normItem(x); if(!it) return null;
+  const project = x.project ? String(x.project).trim().slice(0,30) : null;
+  return {...it, owner:(x.owner==="a"||x.owner==="b")?x.owner:"any", project, step: project ? Math.max(1,Math.round(Number(x.step)||1)) : null, zone: project ? "Projekt: "+project : it.zone};
+}
+
+/* ---------- Inkorg: sms, mejl, kalender, samtalsutskrifter ---------- */
+const SRC = {sms:"Sms", kalender:"Kalender", delat:"Delad text", inklistrat:"Inklistrad text"};
+function inboxAdd(items, auto){
+  items.forEach(it=>chef.inbox.items.push({source:String(it.source||"delat"), title:String(it.title||"").slice(0,140), text:String(it.text||"").slice(0,12000), at:Number(it.at)||Date.now()}));
+  chef.inbox.items = chef.inbox.items.slice(-30);
+  tab = "chef"; ls.set("hemmet.tab", tab);
+  if(focus.open) closeFocus();
+  render();
+  const card = $("#c-inbox-card"); if(card) card.scrollIntoView({block:"start"});
+  if(auto && !chef.inbox.result){
+    if(sampleFn && !chef.off && !chef.busy) runInbox(); else chef.inbox.auto = true;
+  }
+}
+async function runInbox(){
+  const pasted = (chef.inbox.text||"").trim();
+  if(pasted){ chef.inbox.items.push({source:"inklistrat", title:"", text:pasted.slice(0,12000), at:Date.now()}); chef.inbox.text=""; }
+  if(!chef.inbox.items.length){ const i=$("#c-inbox"); if(i) i.focus(); return; }
+  const existing = tasks.filter(isActive).map(t=>t.title).join("; ").slice(0,6000);
+  const texts = chef.inbox.items.map(it=>`### ${SRC[it.source]||"Text"}${it.title?": "+it.title:""}\n${it.text}`).join("\n\n").slice(0,60000);
+  const speaker = me ? `Den som använder appen nu är ${name(me)} (${me}).` : "";
+  const r = await ask("inbox", `${CHEF_ROLE}
+
+${dateContext()}
+${houseContext()}
+Personerna kallas a (${name("a")}) och b (${name("b")}). ${speaker}
+Sysslor som redan finns på tavlan: ${existing||"inga"}
+
+${ATOMIC}
+
+INKORG: texter som familjen har fått eller sparat: sms, mejl, kalenderhändelser eller utskrifter av telefonsamtal. Varje text börjar med ###.
+${texts}
+
+UPPGIFT:
+1) Skriv en kort sammanfattning (högst 90 ord) av det som är viktigt för familjen. Är en text ett samtal: skriv vad man kom överens om, vem som ska göra vad och när.
+2) Plocka ut allt som kräver att någon i familjen gör något (svara, boka, betala, köpa, lämna, hämta, packa, förbereda, ringa tillbaka …) och gör sysslor av det enligt reglerna. Räkna ut startInDays så att sysslan dyker upp i tid, ofta dagen innan något ska vara klart. Ett möte eller en tid blir en syssla som börjar den dagen, med klockslaget i titeln. Reklam, kvitton och sådant som inte kräver något blir inga sysslor. Hoppa över sådant som redan finns på tavlan. Säger texten vem som ska göra något, sätt owner till "a" eller "b", annars "any".
+
+Svara ENDAST med JSON, utan annan text:
+{"summary":"…","tasks":[{"title":"Betala fakturan för fritids","zone":"Räkningar & papper","min":5,"every":0,"startInDays":3,"owner":"any","project":null,"step":null,"why":"Sms från skolan, sista dag 5 dec."}]}
+Regler: ${RULES} every är antal dagar mellan gångerna (0 = bara en gång). project är ett kort projektnamn om sysslan är ett steg i ett större projekt, annars null. step är stegets nummer, annars null. why har högst 15 ord och säger vilken text sysslan kommer från.`, {cache:false});
+  if(r===null) return;
+  const items = (Array.isArray(r && r.tasks) ? r.tasks : []).map(normTask).filter(Boolean).slice(0,40);
+  chef.inbox.result = {summary:String((r && r.summary)||"").slice(0,1500), items};
+  render();
 }
 
 function pickList(kind, items){
@@ -693,17 +797,17 @@ function renderChef(){
   let h = `<section class="block"><div class="chef-hero"><h2>Chefen</h2><p>Ni ska inte behöva skriva listor. Tryck i rutorna och berätta om huset en gång. Chefen vet vad ett hus med barn kräver och lägger in sysslorna åt er, i rätt tid på året.</p>${
     !sampleFn ? `<p class="hint">${mode==="local"?"Chefen fungerar bara när tavlan är öppen i Claude.":"Chefen startar … om inget händer, ladda om sidan."}</p>` : chef.off ? `<p class="hint">Chefen har inte fått använda Claude. Ladda om sidan och tryck Tillåt när frågan kommer.</p>` : `<p class="hint">Första gången frågar Claude om lov. Chefen använder ditt Claude-konto.</p>`}</div></section>`;
 
-  h += `<section class="block card"><h3>1. Ert hus och er familj</h3><p class="hint">Tryck på allt som stämmer. Det sparas direkt.</p>${
+  const sProfile = `<section class="block card"><h3>Ert hus och er familj</h3><p class="hint">Tryck på allt som stämmer. Det sparas direkt.</p>${
     PROFILE.map(([g,opts])=>`<div class="pgroup"><div class="lbl">${esc(g)}</div><div class="chips">${opts.map(o=>`<button type="button" class="tog" data-chef="tog" data-val="${esc(o)}" aria-pressed="${sel.has(o)}" ${readOnly?"disabled":""}>${esc(o)}</button>`).join("")}</div></div>`).join("")}
     <div class="field"><label for="c-note">Något mer chefen ska veta?</label><textarea id="c-note" rows="2" placeholder="T.ex. ”Altanen på framsidan är halvbyggd.” Tips: tryck på mikrofonen på tangentbordet och prata i stället för att skriva.">${esc(chef.noteDraft ?? profile.note ?? "")}</textarea></div></section>`;
 
-  h += `<section class="block card"><h3>2. Underhållsplan för året</h3><p class="hint">Chefen går igenom huset och lägger in det som behöver göras det kommande året: filter, luftning av värmesystemet, hängrännor, däckbyten, brandvarnare och barnens saker. Det ni redan har på tavlan hoppas över.</p>
+  const sPlan = `<section class="block card"><h3>Underhållsplan för året</h3><p class="hint">Chefen går igenom huset och lägger in det som behöver göras det kommande året: filter, luftning av värmesystemet, hängrännor, däckbyten, brandvarnare och barnens saker. Det ni redan har på tavlan hoppas över.</p>
     ${busyBox("plan")}${errBox("plan")}
     ${chef.plan ? `<p class="hint" style="margin:0">Chefen föreslår ${chef.plan.items.length} sysslor. Bocka ur det som inte passar.</p>${pickList("plan",chef.plan.items)}<div class="actions"><button class="btn ghost" data-chef="plan-cancel">Släng förslaget</button><div class="right"><button class="btn primary" data-chef="plan-add">Lägg in valda</button></div></div>`
       : `<button class="btn primary" data-chef="plan" ${dis}>${profile.planMadeAt?"Gör en ny genomgång":"Gör en plan åt oss"}</button>`}
   </section>`;
 
-  h += `<section class="block card" id="c-proj-card"><h3>3. Projekt som aldrig blir klara</h3><p class="hint">Säg vad som ska göras, gärna med ett foto. Chefen delar upp det i små steg med inköp och sprider ut dem över vardagar och helger.</p>
+  const sProj = `<section class="block card" id="c-proj-card"><h3>Projekt som aldrig blir klara</h3><p class="hint">Säg vad som ska göras, gärna med ett foto. Chefen delar upp det i små steg med inköp och sprider ut dem över vardagar och helger.</p>
     <div class="field" style="margin-top:0"><label for="c-proj">Projekt</label><textarea id="c-proj" rows="2" placeholder="T.ex. ”Bygga klart altanen på framsidan”">${esc(chef.projText)}</textarea></div>
     ${sampleImages ? `<div class="field"><label for="c-photo">Foto (valfritt)</label>${chef.projFile ? `<div class="chips"><span class="chip">Bild vald: ${esc(chef.projFile.name||"foto")}</span><button class="small" data-chef="photo-clear">Ta bort bilden</button></div>` : `<input id="c-photo" type="file" accept="image/*">`}</div>` : ""}
     ${chef.projFromTask ? `<p class="hint" style="margin:8px 0 0">Stegen ersätter sysslan ”${esc((tasks.find(t=>t.id===chef.projFromTask)||{}).title||"")}”.</p>` : ""}
@@ -713,7 +817,7 @@ function renderChef(){
   </section>`;
 
   const byTo = p => (chef.week?.assignments||[]).filter(a=>a.to===p).map(a=>tasks.find(t=>t.id===a.id)).filter(Boolean);
-  h += `<section class="block card"><h3>4. Veckomöte</h3><p class="hint">Chefen går igenom veckan, säger vad som är viktigast och fördelar de fria sysslorna rättvist mellan ${esc(name("a"))} och ${esc(name("b"))}. Den räknar med vem som har gjort mest den senaste tiden.</p>
+  const sWeek = `<section class="block card"><h3>Veckomöte</h3><p class="hint">Chefen går igenom veckan, säger vad som är viktigast och fördelar de fria sysslorna rättvist mellan ${esc(name("a"))} och ${esc(name("b"))}. Den räknar med vem som har gjort mest den senaste tiden.</p>
     ${busyBox("week")}${errBox("week")}
     ${chef.week ? `<div class="chef-msg"><p>${esc(chef.week.message).replace(/\n/g,"<br>")}</p></div>${
       chef.week.assignments.length ? `<div class="assign">${["a","b"].map(p=>`<div class="stat ${p}"><div class="l">${esc(name(p))} tar</div><ul>${byTo(p).map(t=>`<li>${esc(t.title)} <span class="l">(${fmtMin(t.min||5)})</span></li>`).join("")||"<li>Inget extra</li>"}</ul></div>`).join("")}</div>
@@ -721,7 +825,24 @@ function renderChef(){
       : `<div class="actions"><button class="btn ghost" data-chef="week-cancel">Stäng</button></div>`}`
       : `<button class="btn primary" data-chef="week" ${dis}>Håll veckomötet</button>`}
   </section>`;
-  return h;
+
+  const ib = chef.inbox;
+  const sInbox = `<section class="block card" id="c-inbox-card"><h3>Inkorg: sms, mejl, kalender och samtal</h3>
+    <p class="hint">Chefen läser det ni skickar hit, sammanfattar det och föreslår uppgifter. Inget läggs in förrän ni har bockat för.</p>
+    ${android ? `<div class="btnrow" style="margin-top:0"><button class="btn primary" data-chef="inbox-sms">Hämta sms</button><button class="btn primary" data-chef="inbox-cal">Hämta kalendern</button></div>
+      <p class="hint" style="margin:10px 0 0">Från Outlook, Meddelanden eller en samtalsutskrift: tryck <b>Dela</b> och välj <b>Hemmet</b>. Outlook-kalendern syns här om kalendersynk är på i Outlook-appen.</p>`
+      : `<p class="hint" style="margin:0">I Hemmet-appen för Android kan Chefen hämta sms och kalender direkt, och ni kan dela mejl och samtalsutskrifter dit.</p>`}
+    ${ib.items.length ? `<div class="inbox-q">${ib.items.map((it,i)=>`<span class="chip">${esc(SRC[it.source]||"Text")}${it.title?": "+esc(it.title.slice(0,40)):""}<button type="button" data-chef="inbox-remove" data-i="${i}" aria-label="Ta bort">×</button></span>`).join("")}</div>` : ""}
+    <div class="field"><label for="c-inbox">Klistra in text</label><textarea id="c-inbox" rows="3" placeholder="T.ex. ett sms från förskolan, ett mejl eller en utskrift av ett samtal">${esc(ib.text)}</textarea></div>
+    ${busyBox("inbox")}${errBox("inbox")}
+    ${ib.result ? `${ib.result.summary?`<div class="chef-msg"><b>Sammanfattning</b><p>${esc(ib.result.summary)}</p></div>`:""}
+      ${ib.result.items.length ? `<p class="hint" style="margin:0">Chefen hittade ${ib.result.items.length} ${ib.result.items.length===1?"uppgift":"uppgifter"}. Vilka ska in på tavlan?</p>${pickList("inbox", ib.result.items)}` : `<p class="hint">Inget som behöver göras.</p>`}
+      <div class="actions"><button class="btn ghost" data-chef="inbox-cancel">Släng</button><div class="right">${ib.result.items.length?`<button class="btn primary" data-chef="inbox-add">Lägg in valda</button>`:""}</div></div>`
+      : `<div style="margin-top:12px"><button class="btn primary" data-chef="inbox-run" ${dis}>Låt Chefen läsa</button></div>`}
+  </section>`;
+
+  const order = profile.planMadeAt ? [sInbox, sWeek, sProj, sProfile, sPlan] : [sProfile, sPlan, sInbox, sProj, sWeek];
+  return h + order.join("");
 }
 
 async function addItems(items){
@@ -759,6 +880,17 @@ async function onChef(b){
     toast(`${n} steg inlagda under ”Projekt: ${nm}”`); render(); return;
   }
   if(a==="week") return runWeek();
+  if(a==="inbox-run") return runInbox();
+  if(a==="inbox-sms"){ try { android.pickSms(7); } catch {} return; }
+  if(a==="inbox-cal"){ try { android.pickCalendar(14); } catch {} return; }
+  if(a==="inbox-remove"){ chef.inbox.items.splice(+b.dataset.i,1); return render(); }
+  if(a==="inbox-cancel"){ chef.inbox.items=[]; chef.inbox.result=null; return render(); }
+  if(a==="inbox-add"){
+    const created = await addItems(chef.inbox.result.items);
+    chef.inbox.items=[]; chef.inbox.result=null;
+    toast(`${created.length} ${created.length===1?"uppgift":"uppgifter"} inlagda`, async ()=>{ for(const t of created) await store.deleteTask(t.id); });
+    render(); return;
+  }
   if(a==="week-cancel"){ chef.week=null; return render(); }
   if(a==="week-apply"){
     const as = chef.week.assignments; chef.week=null;
@@ -766,6 +898,186 @@ async function onChef(b){
     toast(`Fördelat! ${as.length} sysslor har fått en ägare.`); tab="idag"; ls.set("hemmet.tab",tab); render(); window.scrollTo(0,0); return;
   }
 }
+
+/* ---------- Nu-läget: en sak i taget ---------- */
+const ICONS = {
+  "Kök":'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/><path d="M9 6.5c0-1.2 1.2-1.2 1.2-2.5M13.5 6.5c0-1.2 1.2-1.2 1.2-2.5"/>',
+  "Tvätt":'<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
+  "Städ":'<path d="M15 3 11 12"/><path d="M7 12h8l2 9H5z"/><path d="M9 16v5M13 16v5"/>',
+  "Badrum":'<path d="M3 12h18v2a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="M7 20l-1 2M17 20l1 2"/>',
+  "Sopor & pant":'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>',
+  "Barnen":'<circle cx="12" cy="7" r="3.2"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/>',
+  "Ute & trädgård":'<path d="M12 21v-6"/><path d="M12 3c-3.6 0-6 2.8-6 6 0 3 2.7 5.5 6 5.5s6-2.5 6-5.5c0-3.2-2.4-6-6-6z"/><path d="M8 21h8"/>',
+  "Uppfart":'<path d="M8 3 5 21M16 3l3 18"/><path d="M12 5v3M12 11v3M12 17v3"/>',
+  "Garage":'<path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/>',
+  "Teknik & värme":'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+  "Bil":'<path d="M3 16l2-6h14l2 6v3H3z"/><path d="M6 10l1.5-4h9L18 10"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/>',
+  "Handla":'<path d="M3 4h2l2.6 11h10.6L21 8H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+  "Räkningar & papper":'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  "Projekt":'<path d="M14 3l6 6-3 3-6-6z"/><path d="M11 7.5 3 15.5l3 3 8-8"/>',
+  "Övrigt":'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 5-5"/>',
+  check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+const pictogram = t => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t && t.project ? "Projekt" : (t && t.zone)] || ICONS["Övrigt"]}</svg>`;
+function periodOf(d){ const h=d.getHours(); return h<6?["natt","night"]:h<9?["morgon","morning"]:h<12?["förmiddag","day"]:h<18?["eftermiddag","afternoon"]:["kväll","evening"]; }
+function focusQueue(){
+  const act = visibleActive().filter(t=>t.dueAt<=endToday() && !t.pending && !focus.skipped.has(t.id));
+  const mine = act.filter(t=>responsible(t)===me).sort(sortDue);
+  const free = act.filter(t=>t.owner==="any" && !t.claimedBy).sort((a,b)=>((a.min||5)-(b.min||5))||(a.dueAt-b.dueAt));
+  return [...mine, ...free];
+}
+function analogClock(d){
+  const ha = ((d.getHours()%12)+d.getMinutes()/60)*30, ma = d.getMinutes()*6;
+  let ticks = ""; for(let i=0;i<12;i++){ const a=i*Math.PI/6, r1=i%3?40:36; ticks += `<line x1="${(50+r1*Math.sin(a)).toFixed(1)}" y1="${(50-r1*Math.cos(a)).toFixed(1)}" x2="${(50+45*Math.sin(a)).toFixed(1)}" y2="${(50-45*Math.cos(a)).toFixed(1)}" stroke="currentColor" stroke-width="${i%3?2:3.5}" stroke-linecap="round"/>`; }
+  return `<svg class="analog" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="3"/>${ticks}<line x1="50" y1="50" x2="50" y2="27" stroke="currentColor" stroke-width="6" stroke-linecap="round" transform="rotate(${ha.toFixed(1)} 50 50)"/><line x1="50" y1="50" x2="50" y2="14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="4.5" fill="currentColor"/></svg>`;
+}
+function timerHTML(){
+  const r = focus.running; const total = Math.max(60000, r.end-r.start), left = Math.max(0, r.end-Date.now());
+  const f = left/total; let disk = "";
+  if(f>=0.995) disk = `<circle cx="50" cy="50" r="42" style="fill:var(--late)"/>`;
+  else if(f>0){ const a=f*2*Math.PI; disk = `<path d="M50 50 L50 8 A42 42 0 ${f>0.5?1:0} 1 ${(50+42*Math.sin(a)).toFixed(2)} ${(50-42*Math.cos(a)).toFixed(2)} Z" style="fill:var(--late)"/>`; }
+  let ticks = ""; for(let i=0;i<12;i++){ const a=i*Math.PI/6; ticks += `<line x1="${(50+44*Math.sin(a)).toFixed(1)}" y1="${(50-44*Math.cos(a)).toFixed(1)}" x2="${(50+48*Math.sin(a)).toFixed(1)}" y2="${(50-48*Math.cos(a)).toFixed(1)}" style="stroke:var(--muted)" stroke-width="2"/>`; }
+  const m = Math.floor(left/60000), sec = Math.floor(left/1000)%60;
+  return `<div class="timer ${left<=0?"up":""}" id="f-timer"><svg viewBox="0 0 100 100" role="img" aria-label="Tid kvar"><circle cx="50" cy="50" r="42" style="fill:var(--surface-2)"/>${disk}${ticks}<circle cx="50" cy="50" r="5" style="fill:var(--fg)"/></svg><div class="left">${left<=0?"Tiden är ute":`${m}:${String(sec).padStart(2,"0")} kvar`}</div></div>`;
+}
+function focusTopHTML(){
+  const d = new Date(); const [pName,pKey] = periodOf(d);
+  const wd = d.toLocaleDateString("sv-SE",{weekday:"long"});
+  const canSpeak = !!(android || window.speechSynthesis);
+  return `<div class="focus-top" id="f-top" style="--period:var(--p-${pKey});--period-ink:var(--p-${pKey}-ink)">
+    ${analogClock(d)}
+    <div class="when"><div class="day">${esc(wd.charAt(0).toUpperCase()+wd.slice(1))} ${pName}</div><div class="clock">${d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}</div></div>
+    <div class="ftools">${canSpeak?`<button type="button" data-f="speak">Läs upp</button>`:""}<button type="button" data-f="close">Stäng</button></div>
+  </div>`;
+}
+function currentFocusTask(){
+  if(focus.running){
+    const t = tasks.find(x=>x.id===focus.running.id && isActive(x) && x.dueAt<=endToday());
+    if(t) return t;
+    focus.running = null;
+  }
+  return focusQueue()[0] || null;
+}
+function renderFocus(){
+  if(!focus.open) return;
+  const t = currentFocusTask();
+  const next = focusQueue().find(x=>!t || x.id!==t.id);
+  let body;
+  if(!t){
+    body = `<div class="focus-card"><div class="picto ok">${ICONS.check}</div><h2 class="focus-title">Allt är klart för idag</h2><p class="focus-next">Bra jobbat${me?", "+esc(name(me)):""}.</p><div class="focus-actions"><button class="btn big ghost" data-f="close">Tillbaka till tavlan</button></div></div>`;
+  } else {
+    const run = focus.running && focus.running.id===t.id;
+    const up = run && Date.now()>=focus.running.end;
+    const total = t.project ? tasks.filter(x=>x.project===t.project).length : 0;
+    const kicker = [responsible(t)===me ? "Din syssla" : "Fri att ta", "ca "+fmtMin(t.min||5), t.project ? `${t.project}, steg ${t.step||1} av ${total}` : (t.zone||"")].filter(Boolean).join(" · ");
+    body = `<div class="focus-card">
+      <div class="picto">${pictogram(t)}</div>
+      <div class="focus-kicker">${esc(kicker)}</div>
+      <h2 class="focus-title">${esc(t.title)}</h2>
+      ${run ? timerHTML() : ""}
+      <div class="focus-actions">
+        ${run ? "" : `<button class="btn big primary" data-f="start">Starta, ${fmtMin(t.min||5)}</button>`}
+        <button class="btn big donebtn" data-f="done">${up?"Ja, klart!":"Klar!"}</button>
+        <div class="row">${run?`<button class="btn ghost" data-f="more">5 min till</button>`:""}<button class="btn ghost" data-f="skip">Inte nu</button></div>
+      </div>
+      ${next ? `<p class="focus-next">Sedan: ${esc(next.title)}</p>` : ""}
+    </div>`;
+  }
+  $("#focus").innerHTML = focusTopHTML() + `<div class="focus-body">${body}</div>`;
+  focus.lastMinute = new Date().getMinutes();
+}
+function openFocus(){
+  if(!loaded.tasks){ focus.want = true; return; }
+  if(!me){ askWho(); return; }
+  focus.open = true; focus.skipped.clear();
+  $("#focus").hidden = false; document.body.style.overflow = "hidden";
+  renderFocus();
+  clearInterval(focus.tick); focus.tick = setInterval(focusTick, 1000);
+}
+function closeFocus(){
+  focus.open = false; $("#focus").hidden = true; document.body.style.overflow = "";
+  clearInterval(focus.tick); focus.tick = null;
+  if(focus.running){ focus.running = null; syncReminders(); }
+  if(location.hash==="#nu"){ try { history.replaceState(null,"",location.pathname+location.search); } catch {} }
+}
+function focusTick(){
+  if(!focus.open) return;
+  const r = focus.running;
+  if(r){
+    if(Date.now()>=r.end && !r.rang){ r.rang = true; chime(); say(`Tiden är ute. Blev det klart med ${r.title}?`); renderFocus(); return; }
+    const el = $("#f-timer"); if(el) el.outerHTML = timerHTML();
+  }
+  if(new Date().getMinutes()!==focus.lastMinute){ const top=$("#f-top"); if(top) top.outerHTML = focusTopHTML(); focus.lastMinute = new Date().getMinutes(); }
+}
+function chime(){
+  try {
+    const ctx = focus.audio; if(!ctx) return;
+    [0,0.28,0.56].forEach((d,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=[660,880,990][i];
+      g.gain.setValueAtTime(0.0001,ctx.currentTime+d); g.gain.exponentialRampToValueAtTime(0.35,ctx.currentTime+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d+0.7);
+      o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime+d); o.stop(ctx.currentTime+d+0.8); });
+  } catch {}
+}
+function say(text){
+  try {
+    if(android){ android.speak(text); return; }
+    if(window.speechSynthesis){ const u = new SpeechSynthesisUtterance(text); u.lang = "sv-SE"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }
+  } catch {}
+}
+$("#focus").addEventListener("click", async e=>{
+  const b = e.target.closest("[data-f]"); if(!b) return;
+  const a = b.dataset.f; const t = currentFocusTask();
+  if(a==="close") return closeFocus();
+  if(a==="speak"){
+    const d = new Date(); const [pName] = periodOf(d);
+    say(`Klockan är ${d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}, ${d.toLocaleDateString("sv-SE",{weekday:"long"})} ${pName}.` + (t ? ` Nu: ${t.title}. Det tar ungefär ${fmtMin(t.min||5).replace("min","minuter").replace("tim","timmar")}.` : " Allt är klart för idag."));
+    return;
+  }
+  if(!t) return;
+  if(a==="start"){
+    try { if(!focus.audio){ const C = window.AudioContext || window.webkitAudioContext; if(C) focus.audio = new C(); } else if(focus.audio.state==="suspended") focus.audio.resume(); } catch {}
+    const now = Date.now();
+    focus.running = {id:t.id, title:t.title, start:now, end:now+(t.min||5)*60000, rang:false};
+    if(t.owner==="any" && !t.claimedBy && !readOnly) store.saveTask({...t, claimedBy:me}).catch(()=>{});
+    syncReminders(); renderFocus(); return;
+  }
+  if(a==="more"){ if(focus.running){ focus.running.end = Math.max(Date.now(), focus.running.end)+5*60000; focus.running.rang=false; syncReminders(); renderFocus(); } return; }
+  if(a==="skip"){ focus.skipped.add(t.id); if(focus.running && focus.running.id===t.id){ focus.running=null; syncReminders(); } renderFocus(); return; }
+  if(a==="done"){ focus.running = null; await complete(t, null); syncReminders(); renderFocus(); return; }
+});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && focus.open && $("#sheet-bg").hidden) closeFocus(); });
+function hashRoute(){ if(location.hash==="#nu") openFocus(); }
+window.addEventListener("hashchange", hashRoute);
+
+/* ---------- Påminnelser (Android-appen) ---------- */
+function remindSettings(){ try { const r = JSON.parse(ls.get("hemmet.remind")||"null"); return r && Array.isArray(r.times) ? r : null; } catch { return null; } }
+function saveRemind(r){ ls.set("hemmet.remind", JSON.stringify(r)); syncReminders(true); render(); }
+function reminderText(){
+  if(!me) return "Kolla dagens sysslor i Hemmet.";
+  const due = visibleActive().filter(t=>t.dueAt<=endToday() && responsible(t)===me).sort(sortDue);
+  if(!due.length) return "Inget som är ditt idag. Ta gärna en fri syssla, tryck här för att börja.";
+  return `Idag: ${due.slice(0,3).map(t=>t.title).join(", ")}${due.length>3?` och ${due.length-3} till`:""}. Tryck här för att börja.`;
+}
+let lastRemPayload = ls.get("hemmet.remindPayload") || "";
+function syncReminders(force){
+  if(!android || !loaded.tasks) return;
+  const r = remindSettings();
+  const daily = (r && r.on) ? r.times.map(x=>{ const [h,m] = String(x).split(":").map(Number); return {h,m}; }).filter(x=>Number.isFinite(x.h) && Number.isFinite(x.m)) : [];
+  const alarms = focus.running && focus.running.end > Date.now() ? [{at:focus.running.end, title:"Tiden är ute", text:`${focus.running.title}. Blev det klart?`}] : [];
+  if(!r && !alarms.length && !lastRemPayload) return; // never asked: don't touch the phone
+  const payload = JSON.stringify({daily, title: me ? `Hemmet, ${name(me)}` : "Hemmet", text: reminderText(), alarms});
+  if(payload===lastRemPayload && !force) return;
+  lastRemPayload = payload; ls.set("hemmet.remindPayload", payload);
+  try { android.setReminders(payload); } catch {}
+}
+
+/* ---------- Android: hämta det appen har tagit emot ---------- */
+function pollAndroid(){
+  if(!android || document.visibilityState!=="visible") return;
+  let r; try { r = JSON.parse(android.takePending()); } catch { return; }
+  if(r && r.command==="nu") openFocus();
+  if(r && Array.isArray(r.items) && r.items.length) inboxAdd(r.items, true);
+}
+if(android){ setInterval(pollAndroid, 1500); document.addEventListener("visibilitychange", pollAndroid); }
 
 /* ---------- edit sheet ---------- */
 let editing = null, confirmDel = false;
@@ -836,11 +1148,17 @@ function openSettings(){
     <div class="field"><label for="s-a">Namn 1</label><input id="s-a" maxlength="20" value="${esc(settings?.names?.a||"")}"></div>
     <div class="field"><label for="s-b">Namn 2</label><input id="s-b" maxlength="20" value="${esc(settings?.names?.b||"")}"></div>
     <p class="hint" style="margin:0;color:var(--muted);font-size:.9rem">Vem du är sparas på varje enhet för sig. Byt med knapparna uppe till höger.</p>
+    ${android ? (()=>{ const r = remindSettings() || {on:false, times:["07:30","17:30"]}; return `
+    <div class="field"><span class="lbl">Påminnelser på den här telefonen</span>
+      <label class="pick" style="align-items:center"><input type="checkbox" id="s-rem-on" ${r.on?"checked":""}><span>Påminn mig om dagens sysslor</span></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input type="time" id="s-rem-1" value="${esc(r.times[0]||"07:30")}" aria-label="Första påminnelsen"><input type="time" id="s-rem-2" value="${esc(r.times[1]||"")}" aria-label="Andra påminnelsen"></div>
+    </div>`; })() : ""}
     <div class="actions"><div class="right"><button class="btn ghost" type="button" id="s-cancel">Avbryt</button><button class="btn primary" type="button" id="s-save">Spara</button></div></div>`;
   $("#sheet-bg").hidden=false;
   $("#s-cancel").onclick = ()=>{ $("#sheet-bg").hidden=true; };
   $("#s-save").onclick = async ()=>{
     const a=$("#s-a").value.trim(), b=$("#s-b").value.trim();
+    if(android && $("#s-rem-on")) saveRemind({on:$("#s-rem-on").checked, times:[$("#s-rem-1").value, $("#s-rem-2").value].filter(Boolean)});
     $("#sheet-bg").hidden=true;
     await store.saveSettings({...(settings||{}), names:{a:a||"Person A", b:b||"Person B"}});
   };
@@ -877,12 +1195,13 @@ $("#main").addEventListener("click", e=>{ const b=e.target.closest("[data-chef]"
 $("#main").addEventListener("input", e=>{
   if(e.target.id==="c-note") chef.noteDraft = e.target.value;
   if(e.target.id==="c-proj") chef.projText = e.target.value;
+  if(e.target.id==="c-inbox") chef.inbox.text = e.target.value;
 });
 $("#main").addEventListener("change", async e=>{
   const el = e.target;
   if(el.id==="c-note"){ const note=el.value.trim().slice(0,1000); chef.noteDraft=null; if(note!==(profile.note||"")){ profile={...profile, note}; try { await store.saveProfile(profile); } catch {} } }
   if(el.id==="c-photo"){ chef.projFile = el.files && el.files[0] || null; render(); }
-  if(el.dataset.pick){ const src = el.dataset.pick==="plan" ? chef.plan : chef.proj; if(src && src.items[+el.dataset.i]) src.items[+el.dataset.i].on = el.checked; }
+  if(el.dataset.pick){ const src = el.dataset.pick==="plan" ? chef.plan : el.dataset.pick==="inbox" ? chef.inbox.result : chef.proj; if(src && src.items[+el.dataset.i]) src.items[+el.dataset.i].on = el.checked; }
 });
 $("#main").addEventListener("focusout", ()=>{ setTimeout(()=>{ const ae=document.activeElement; if(dirty && !(ae && (ae.tagName==="TEXTAREA"||ae.tagName==="INPUT"))) render(); }, 250); });
 $("#main").addEventListener("click", async e=>{
@@ -890,6 +1209,9 @@ $("#main").addEventListener("click", async e=>{
   const act=b.dataset.act; const t = tasks.find(x=>x.id===b.dataset.id);
   if(act==="new") return openSheet(null);
   if(act==="go-chef"){ tab="chef"; ls.set("hemmet.tab",tab); render(); window.scrollTo(0,0); return; }
+  if(act==="focus") return openFocus();
+  if(act==="remind-yes"){ saveRemind({on:true, times:["07:30","17:30"]}); toast("Klart! Telefonen påminner dig 07:30 och 17:30."); return; }
+  if(act==="remind-no"){ saveRemind({on:false, times:["07:30","17:30"]}); return; }
   if(act==="save-names"){
     const a=$("#n-a").value.trim(), bb=$("#n-b").value.trim();
     if(!a||!bb){ (a?$("#n-b"):$("#n-a")).focus(); return; }
@@ -908,6 +1230,8 @@ setInterval(()=>{ if(startOfDay()!==lastDay){ lastDay=startOfDay(); render(); } 
 
 render();
 connect();
+hashRoute();
+pollAndroid();
 })();
 </script>
 

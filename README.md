@@ -17,3 +17,9 @@ Grundidén: det är tavlan som säger vad som ska göras, inte partnern. Då sli
 
 - `hemmet.html`: källan som publiceras som delad Claude-artifact (data sparas i artifactens databas och syns för båda).
 - `index.html`: samma app som vanlig webbsida. Utan Claude sparas listan bara lokalt i webbläsaren, till exempel på en gemensam iPad på kylskåpet.
+
+## Android-app
+
+`android/` innehåller en liten Android-app som visar tavlan och låter Chefen läsa sms och kalender som du väljer, ta emot delade mejl och samtalsutskrifter, påminna om dagens sysslor och läsa upp. Se `android/README.md`.
+
+Tavlan har också ett **Nu-läge**: en sak i taget, med klocka, dagsperiod och en tidtagare som visar hur mycket tid som är kvar.

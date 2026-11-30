@@ -1,8 +1,16 @@
 # Att göra (senare)
 
-Idéer som ska byggas in i Hemmet längre fram. Inget av detta är påbörjat.
+Idéer som ska byggas in i Hemmet längre fram.
 
-## 1. Koppla in Outlook
+## Klart (Android-appen, se android/README.md)
+- Hämta sms som man väljer själv. Chefen sammanfattar och föreslår uppgifter.
+- Hämta kalenderhändelser, även Outlook om kalendersynk är på i Outlook-appen.
+- Dela mejl, sms och samtalsutskrifter till Hemmet.
+- Påminnelser och Nu-läge (en sak i taget med klocka, tidtagare och uppläsning).
+
+## Kvar
+
+## 1. Outlook-mejl direkt (utan att dela)
 - Läsa mejl och kalender i Outlook.
 - Chefen hittar saker som behöver göras, till exempel "lämna in blankett till förskolan senast fredag" eller "tandläkartid tisdag", och föreslår dem som sysslor.
 - Möjlig väg: Microsofts koppling (Microsoft 365 / Outlook) i Claude, som tavlan kan använda med användarens tillstånd.
@@ -11,7 +19,8 @@ Idéer som ska byggas in i Hemmet längre fram. Inget av detta är påbörjat.
 - Hitta uppgifter i sms, till exempel från skolan, vården, hantverkare och leveranser.
 - Vi har Android, så sms kan läsas direkt om man ger appen lov. Det kräver en liten Android-app eller en automatisering (till exempel Tasker eller en egen app) som skickar valda sms vidare till Chefen.
 
-## 3. Transkribera samtal och göra uppgifter av dem
+## 3. Transkribera inspelade samtal i appen
+- Nu: dela en utskrift (till exempel från Samsungs samtalsutskrift) till Hemmet. Kvar: att appen själv gör text av en ljudfil.
 - Spela in eller transkribera ett samtal, till exempel med telefonens inbyggda samtalsinspelning. Många Android-telefoner, som Samsung och Pixel, har det, och vissa transkriberar också.
 - Chefen gör en kort sammanfattning och en lista med uppgifter.
 - Chefen frågar vilka uppgifter som ska läggas in på tavlan (bocka för eller ur), på samma sätt som årsplanen gör i dag.
