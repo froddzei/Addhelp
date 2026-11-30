@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> fileCallback;
     TextToSpeech tts;
+    Dictation dictation;
     boolean ttsReady;
     final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -308,7 +309,8 @@ public class MainActivity extends Activity {
             r.run();
         } else if (!ok) {
             String what = "android.permission.READ_SMS".equals(permissionAsked) ? "sms"
-                : "android.permission.READ_CALENDAR".equals(permissionAsked) ? "kalendern" : "påminnelser";
+                : "android.permission.READ_CALENDAR".equals(permissionAsked) ? "kalendern"
+                : "android.permission.RECORD_AUDIO".equals(permissionAsked) ? "mikrofonen" : "påminnelser";
             toast("Hemmet fick inte tillgång till " + what + ". Du kan ändra det under Inställningar → Appar → Hemmet.");
         }
     }
@@ -516,6 +518,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
+        if (dictation != null) dictation.stop(); // never listen in the background
         if (web != null) web.onPause();
     }
 
@@ -529,6 +532,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        if (dictation != null) dictation.stop();
         super.onDestroy();
     }
 
@@ -564,7 +568,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             lastBridgeContact = System.currentTimeMillis();
-            return "1";
+            return "2";
         }
 
         @JavascriptInterface
@@ -612,6 +616,32 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void listen() {
             ui.post(new Runnable() { @Override public void run() { MainActivity.this.listen(); } });
+        }
+
+        /** Listens until stopDictation(); the page polls dictation(). */
+        @JavascriptInterface
+        public void startDictation() {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    withPermission("android.permission.RECORD_AUDIO", new Runnable() {
+                        @Override public void run() {
+                            if (dictation == null) dictation = new Dictation(MainActivity.this);
+                            dictation.start();
+                        }
+                    });
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopDictation() {
+            ui.post(new Runnable() { @Override public void run() { if (dictation != null) dictation.stop(); } });
+        }
+
+        @JavascriptInterface
+        public String dictation() {
+            Dictation d = dictation;
+            return d == null ? "{}" : d.take();
         }
 
         @JavascriptInterface

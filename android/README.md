@@ -3,7 +3,7 @@
 Appen visar er delade tavla och ger den tillgång till telefonen:
 
 - **Samlar in själv**: nya sms, missade samtal som ingen ringt tillbaka, inspelade samtal (görs om till text på telefonen) och notiser från appar som Outlook, Gmail och Kivra. Privata chattappar är avstängda från början. Inloggningskoder och BankID läses aldrig.
-- **Prata in**: mikrofonknappen gör tal till text, och Chefen delar upp det i sysslor.
+- **Prata in**: mikrofonen lyssnar tills du själv trycker Klar (från version 1.2). Chefen gör saker av det du sa och visar ett förslag.
 - **Kalender**: händelser de närmaste två veckorna, även från Outlook om kalendersynk är på i Outlook-appen.
 - **Dela till Hemmet**: mejl från Outlook, sms eller en samtalsutskrift. Tryck Dela och välj Hemmet, så läser Chefen texten och föreslår uppgifter.
 - **Påminnelser**: telefonen säger till om dagens sysslor vid valda tider, och när tiden är ute i Nu-läget.
@@ -23,9 +23,9 @@ Datorn behöver adb (Android SDK Platform Tools).
 
 ## Installera direkt på telefonen
 
-Ladda ner `dist/hemmet.apk` och öppna den. På Samsung kan du behöva stänga av **Automatisk blockering** tillfälligt, och sedan ge behörigheterna under **Chefen → Det här läser Chefen → Ge Hemmet tillgång**.
+Ladda ner `dist/hemmet.apk` och öppna den. På Samsung kan du behöva stänga av **Automatisk blockering** tillfälligt, och sedan ge behörigheterna under **kugghjulet → Vad Chefen läser på telefonen → Ge Hemmet tillgång**.
 
-Logga in på Claude med **Fortsätt med e-post**, eftersom Google-inloggning inte fungerar i appar som visar en webbsida.
+Logga in på Claude med **Fortsätt med e-post**, eftersom Google-inloggning inte fungerar i appar som visar en webbsida. Öppna länken i mejlet på en annan enhet, till exempel datorn, och skriv in koden som visas där i Hemmet.
 
 ## Bygga
 
