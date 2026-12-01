@@ -40,3 +40,7 @@ Ber användaren den ena sessionen om något som den andra äger: gör det, men s
 - Inspelade samtal blir text: den vanliga taligenkänningen (`com.google.android.tts`) klarar svenska offline (motor 0). Androids on-device-motor saknar svenska (felkod 12).
 - Känt fel i 1.5: startas nästa samtal direkt efter det förra blir det felkod 11, och det provas om först nästa gång appen öppnas. Rättat i 1.6, inte provat igen.
 - Inte provat: notisen efter samtal, Koppla Outlook i appen, Outlook mot ett riktigt konto.
+
+## Ändrat av Molnet på användarens begäran
+
+- **Tavlan, version 12 (2026-12-01):** "Läs Outlook" gav alltid "Något gick fel på vägen". Orsaken var att Outlook-verktygens egna scheman (outlook_email_search ca 5,9 kB med beskrivningar) skickades oförkortade som `tools` till `sample`, som tar högst 4 kB per verktyg och avvisar med invalid_request. Nu har `sok_mejl` och `las_mejl` egna korta scheman, och bara kända fält skickas vidare. Kopplingen är provad från molnet: sökning med `afterDateTime` och `limit` fungerar, och träffarna har `uri`, `subject`, `sender`, `receivedDateTime` och `summary`. `chefErr` visar nu felkoden för okända fel.

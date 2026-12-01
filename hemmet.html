@@ -1255,7 +1255,7 @@ function chefErr(e){
   if(c==="invalid_json") return "Svaret blev rörigt. Tryck igen.";
   if(c==="image_rejected") return "Bilden gick inte att använda. Prova en annan.";
   if(c==="refused" || c==="empty_completion") return "Chefen kunde inte svara på det. Prova att säga det på ett annat sätt.";
-  return "Något gick fel på vägen. Det du sa finns kvar, försök igen.";
+  return `Något gick fel på vägen (${c||"okänt fel"}${e && e.message ? ": "+String(e.message).slice(0,120) : ""}). Inget har försvunnit, försök igen.`;
 }
 async function ask(kind, prompt, opts={}){
   if(!sampleFn || ai.busy) return null;
@@ -1417,13 +1417,25 @@ async function readMail(quiet){
     try { const r = await mail.mcp.callTool(MAIL, tool, input||{}, {cache:false}); const t = typeof r.payload==="string" ? r.payload : JSON.stringify(r.payload ?? r.content); return t.slice(0,max); }
     catch(e){ if(e && MAILMSG[e.code]){ code = e.code; if(!["server_unavailable","rate_limited"].includes(code) && ai.ctl) ai.ctl.abort(); } throw new Error((e && e.message || "fel").slice(0,300)); }
   };
-  const tools = [{name:"sok_mejl", description:(dSearch.description||"Söker i Outlook").slice(0,900), inputSchema:dSearch.inputSchema||{type:"object"}, execute:async input=>{ if(++nS>4) throw new Error("Högst fyra sökningar."); const t = await call(MAIL_SEARCH, input, 24000); found += t; return t; }}];
-  if(dRead) tools.push({name:"las_mejl", description:(dRead.description||"Läser ett mejl").slice(0,900), inputSchema:dRead.inputSchema||{type:"object"}, execute:async input=>{
-    if(++nR>10) throw new Error("Högst tio mejl.");
-    const ref = String(input && (input.uri||input.id||Object.values(input)[0]) || "");
-    if(!ref || !(found.includes(ref) || found.includes(JSON.stringify(ref).slice(1,-1)))) throw new Error("Bara mejl ur sökresultatet får läsas.");
-    return call(MAIL_READ, input, 9000);
-  }});
+  // Egna, korta scheman: Outlook-verktygens egna är längre än de 4 kB Claude tar emot per verktyg.
+  const pick = (o, keys) => { const r = {}; keys.forEach(k=>{ if(o && o[k]!==undefined && o[k]!==null && o[k]!=="") r[k]=o[k]; }); return r; };
+  const tools = [{name:"sok_mejl", description:"Söker mejl i Outlook. Skicka minst en av query, sender, afterDateTime eller order. För de senaste mejlen i inkorgen: order \"newest\" ensam, eller afterDateTime ensam. order får inte skickas tillsammans med query. Varje träff har uri, subject, sender, receivedDateTime och summary. Finns nextOffset sist finns fler träffar: skicka det som offset.",
+    inputSchema:{type:"object", properties:{
+      query:{type:"string", description:"Text att söka efter i ämne, text och bilagor."},
+      sender:{type:"string", description:"Avsändarens adress, domän eller hela namn."},
+      afterDateTime:{type:"string", description:"Bara mejl som kommit efter detta, t.ex. 2026-11-24."},
+      order:{type:"string", enum:["newest"], description:"De senaste mejlen i inkorgen först. Inte tillsammans med query."},
+      limit:{type:"number", description:"Antal träffar, högst 25."},
+      offset:{type:"number", description:"nextOffset från förra svaret, för nästa sida."}}},
+    execute:async input=>{ if(++nS>4) throw new Error("Högst fyra sökningar."); const q = pick(input, ["query","sender","afterDateTime","order","limit","offset"]); if(q.query && q.order) delete q.order; if(!Object.keys(q).length) q.order = "newest"; const t = await call(MAIL_SEARCH, q, 24000); found += t; return t; }},
+    {name:"las_mejl", description:"Läser ett helt mejl. uri ska vara en uri ur sökresultatet (mail:///messages/…).",
+    inputSchema:{type:"object", properties:{uri:{type:"string", description:"uri ur sökresultatet"}}, required:["uri"]},
+    execute:async input=>{
+      if(++nR>10) throw new Error("Högst tio mejl.");
+      const ref = String(input && input.uri || "");
+      if(!ref || !(found.includes(ref) || found.includes(JSON.stringify(ref).slice(1,-1)))) throw new Error("Bara mejl ur sökresultatet får läsas.");
+      return call(MAIL_READ, {uri:ref}, 9000);
+    }}];
   const since = mail.at ? iso(new Date(Math.max(mail.at-6*3600000, Date.now()-14*DAY))) : plus(today(),-7), began = Date.now();
   const known = booked().filter(e=>e.src).map(e=>`${e.id} = ${e.title}, ${e.date}${e.time?" kl "+e.time:""}`).join("; ");
   const r = await ask("mail", `${CHEF}
