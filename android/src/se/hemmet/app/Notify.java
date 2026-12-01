@@ -26,10 +26,15 @@ final class Notify {
 
     /** cmd is what the board opens when the notification is tapped: "nu", "plan", "inkorg" or null for the calendar. */
     static void show(Context c, int id, String title, String text, String cmd) {
-        ensureChannel(c);
         Intent open = new Intent(c, MainActivity.class)
             .putExtra("cmd", cmd)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        show(c, id, title, text, open);
+    }
+
+    /** Opens the given activity when tapped. */
+    static void show(Context c, int id, String title, String text, Intent open) {
+        ensureChannel(c);
         PendingIntent pi = PendingIntent.getActivity(c, id, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b;

@@ -802,9 +802,24 @@ function renderDays(by, done){
   });
   return h;
 }
+/* Det som måste vara på för att Hemmet ska kunna hålla koll. */
+function setupItems(st){
+  return [
+    {ok:!!st.notifAccess, t:"Läsa notiser", d:"Mejl, Kivra och skolappar, nya samtalsinspelningar och notisen efter samtal", a:"notif", must:true},
+    {ok:st.calls!==false && st.contacts!==false, t:"Samtalslogg och kontakter", d:"Missade samtal och notisen efter samtal, med namn", a:"access", must:true},
+    {ok:st.notifications!==false, t:"Skicka notiser", d:"Påminnelser och notisen efter samtal", a:"access", must:true},
+    {ok:st.battery!==false, t:"Köras i bakgrunden", d:"Annars stänger Samsung av Hemmet och notiserna uteblir", a:"battery", must:true},
+    {ok:st.mic!==false && st.audio!==false, t:"Mikrofon och ljudfiler", d:"Prata in, och göra text av inspelade samtal", a:"access", must:true},
+    {ok:st.sms!==false, t:"Sms", d:"Nya sms sedan sist", a:"access"},
+    {ok:st.calendar!==false, t:"Kalendern", d:"Även Outlook, om kalendersynk är på i Outlook-appen", a:"access"}
+  ];
+}
+function setupMissing(){ return android ? setupItems(androidStatus()).filter(x=>!x.ok && x.must).length : 0; }
 /* Det Chefen har gjort själv, och det som väntar på svar. */
 function notes(){
   let h = "";
+  const miss = !readOnly && calOff===0 && Date.now()-(+ls.get("hemmet.setupLater")||0) > 3*86400000 ? setupMissing() : 0;
+  if(miss) h += `<div class="note"><p>Hemmet saknar ${miss===1?"en inställning":miss+" inställningar"} för att kunna hålla koll åt er.</p><span class="acts" style="margin:0"><button class="btn g" data-a="setup-later">Senare</button><button class="btn p" data-a="set-setup">Fixa</button></span></div>`;
   if(calOff===0 && inbox.added.length) h += `<div class="note col"><p><b>Inlagt i kalendern</b></p>${inbox.added.map((x,i)=>`<div class="acts" style="width:100%"><span style="flex:1;min-width:140px">${esc(x.kind==="avbokad"?"Avbokad: "+x.title:(x.kind==="flytt"?"Ny tid: ":"")+x.title)}<small class="rm">${[x.date?esc(dayShort(x.date)):"", x.time?"kl "+esc(x.time.replace(":",".")):"", esc((SRC[x.src]||"").toLowerCase())].filter(Boolean).join(" · ")}</small></span><button class="lnk" data-a="added-undo" data-i="${i}">${x.kind==="avbokad"?"Ta bort":"Ångra"}</button></div>`).join("")}<button class="btn g" data-a="added-ok">Okej</button></div>`;
   const inb = inbox.result ? inbox.result.items.length : 0;
   if(inb && calOff===0) h += `<div class="note"><p>Chefen hittade ${inb} ${inb===1?"sak":"saker"} i sms, mejl och samtal.</p><button class="btn p" data-a="view" data-v="inkorg">Titta</button></div>`;
@@ -998,6 +1013,7 @@ const SHEETS = {
         ${setRow("set-plan","Planera veckan",planRemText())}
         ${android?setRow("set-rem","Dagliga påminnelser",(()=>{const r=remindSettings(); return r&&r.on?"Varje dag kl "+r.times.join(" och "):"Av";})()):""}
         ${hasAssist?setRow("set-assist","Håll in sidoknappen",androidStatus().assistant?"Öppnar Hemmet":"Öppnar en annan app"):""}
+        ${android?setRow("set-setup","Det här behöver vara på",(()=>{ const n=setupItems(androidStatus()).filter(x=>!x.ok).length; return n?`${n} ${n===1?"sak är":"saker är"} av`:"Allt är på"; })()):""}
         ${android?setRow("set-src","Vad Chefen läser på telefonen","Sms, samtal, notiser"):""}</div>
       ${readOnly?"":`<div class="rows">${setRow("house","Huset och familjen",(profile.have||[]).length?`${profile.have.length} saker ifyllda`:"Inte ifyllt")}
         ${setRow("set-days","Räkningarna",`Ska vara betalda den ${d.bills}:e`)}
@@ -1024,6 +1040,14 @@ const SHEETS = {
   rem:{draw(){ const r = remindSettings() || {on:false,times:["07:30","17:30"]};
     return `${head("Dagliga påminnelser","gear")}<p class="hint">Telefonen säger till om dagens saker. Då behöver ingen annan göra det.</p><div class="rows list"><label><input type="checkbox" id="r-on" ${r.on?"checked":""}><span>Påminn mig</span></label></div><div class="cols"><input type="time" id="r-1" value="${esc(r.times[0]||"07:30")}" aria-label="Första påminnelsen"><input type="time" id="r-2" value="${esc(r.times[1]||"")}" aria-label="Andra påminnelsen"></div><button class="btn p big" data-a="rem-save">Spara</button>`; }},
   src:{draw(){ return `${head("Vad Chefen läser","gear")}${sourcesHTML()}`; }},
+  setup:{live:true, draw(){
+    const list = setupItems(androidStatus()), off = list.filter(x=>!x.ok);
+    return `${head("Det här behöver vara på","gear")}
+      <p class="hint">${off.length?`${off.length} ${off.length===1?"sak är":"saker är"} av. Tryck <b>Slå på allt</b>, så går Hemmet igenom dem en i taget. Det som Android inte låter en app slå på själv öppnar Hemmet rätt sida för. Där slår du på Hemmet och trycker bakåt.`:"Allt är på. Hemmet kan hålla koll åt er."}</p>
+      ${off.length?`<button class="btn p big" data-a="setup-all">Slå på allt</button>`:""}
+      <div class="rows">${list.map(x=>`<div class="setrow"><span class="m"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${x.ok?`<small style="color:var(--done);font-weight:700">På</small>`:`<button class="btn" data-a="${x.a}">Slå på</button>`}</div>`).join("")}</div>
+      <p class="hint">Är Hemmet gråmarkerad när du ska slå på notiser? Öppna Inställningar → Appar → Hemmet, tryck på ⋮ uppe till höger och välj <b>Tillåt begränsade inställningar</b>.</p>
+      <p class="hint">Allt det här kan också slås på från datorn med install.ps1.</p>`; }},
   talk:{full:true, draw:talkHTML}
 };
 /* Fyra veckor att trycka på, för den som hellre trycker än drar. */
@@ -1454,6 +1478,7 @@ if(android){
   document.addEventListener("visibilitychange", ()=>{
     pollAndroid();
     if(document.visibilityState!=="visible") return;
+    setTimeout(()=>{ if(sheet && (sheet.type==="setup"||sheet.type==="src"||sheet.type==="set")) drawSheet(true); else render(); }, 900);
     const at = Date.now(); // kom tillbaka utan ny text: personen är tyst eller tryckte bakåt
     setTimeout(()=>{ pollAndroid(); if(talk.auto && talk.got<at-50 && document.visibilityState==="visible"){ talk.auto=false; updTalk(); } }, 1800);
   });
@@ -1479,7 +1504,7 @@ function sourcesHTML(){
   const list = Object.keys(apps).sort((a,b)=>String(apps[a]).localeCompare(String(apps[b]),"sv"));
   return `<p class="hint">Allt stannar på telefonen tills du öppnar Hemmet. Inloggningskoder och BankID läses aldrig.</p>
     ${missing.length?`<button class="btn p" data-a="access">Ge Hemmet tillgång</button>`:""}
-    <div class="rows">${r("sms","Sms","Nya sms sedan sist",st.sms!==false)}${r("calls","Missade samtal","Som ingen har ringt tillbaka",st.calls!==false)}${r("recordings","Inspelade samtal","Görs om till text på telefonen",st.audio!==false&&st.mic!==false)}${"recFailed" in st?`<label class="setrow"><span class="m"><b>Googles taligenkänning på nätet</b><small>Används bara om telefonen inte klarar svenska själv. Ljudet från samtalet skickas då till Google.</small></span><input type="checkbox" data-src="recOnline" ${src.recOnline===true?"checked":""}></label>`:""}</div>
+    <div class="rows">${r("sms","Sms","Nya sms sedan sist",st.sms!==false)}${r("calls","Missade samtal","Som ingen har ringt tillbaka",st.calls!==false)}${r("afterCall","Efter samtal","En notis efter samtal längre än en minut. Tryck och säg vad som är viktigt",st.calls!==false&&!!st.notifAccess)}${r("recordings","Inspelade samtal","Görs om till text på telefonen",st.audio!==false&&st.mic!==false)}${"recFailed" in st?`<label class="setrow"><span class="m"><b>Googles taligenkänning på nätet</b><small>Används bara om telefonen inte klarar svenska själv. Ljudet från samtalet skickas då till Google.</small></span><input type="checkbox" data-src="recOnline" ${src.recOnline===true?"checked":""}></label>`:""}</div>
     ${st.transcribeNow?`<p class="hint">Gör text av: ${esc(st.transcribeNow)} …</p>`:""}${st.recQueue?`<p class="hint">${esc(st.recQueue)} samtal väntar på att bli text.</p>`:""}${st.transcribeError?`<p class="hint">Senaste samtalet gick inte att göra text av: ${esc(st.transcribeError)}</p>`:""}
     <div class="fld"><span class="lb">Notiser från appar</span><p class="hint">Här syns bara appar som skickar notiser på den här telefonen. Outlook syns inte om dess notiser är avstängda.</p>${!st.notifAccess?`<div><button class="btn" data-a="notif">Slå på</button></div>`:list.length?`<div class="rows">${list.map(p=>`<label class="setrow"><span class="m"><b>${esc(apps[p])}</b>${CHAT_APPS.has(p)?"<small>Privata chattar, av från början</small>":""}</span><input type="checkbox" data-app="${esc(p)}" ${appOn(p)?"checked":""}></label>`).join("")}</div>`:`<p class="hint">Apparna dyker upp här när de har skickat en notis.</p>`}</div>`;
 }
@@ -1550,6 +1575,10 @@ async function act(b){
     case "set-names": return openSheet({type:"names"});
     case "set-rem": return openSheet({type:"rem"});
     case "set-src": return openSheet({type:"src"});
+    case "set-setup": return openSheet({type:"setup"});
+    case "setup-all": try { android.setupAll(); } catch {} return;
+    case "battery": try { android.openBatterySettings(); } catch {} return;
+    case "setup-later": ls.set("hemmet.setupLater", String(Date.now())); return render();
     case "rem-save": saveRemind({on:$("#r-on").checked, times:[$("#r-1").value,$("#r-2").value].filter(Boolean)}); return openSheet({type:"set"});
     case "names": { const x=$("#n-a").value.trim(), y=$("#n-b").value.trim(); if(!x||!y){ (x?$("#n-b"):$("#n-a")).focus(); return; } const first=sheet.type==="start"; await guarded(()=>store.saveSettings({...(settings||{}), names:{a:x,b:y}})); return openSheet({type:first&&!me?"start":"set"}); }
     case "me": { me=b.dataset.v; ls.set("hemmet.me",me); if(sheet&&sheet.type==="start"){ closeSheet(); if(!have().size && !readOnly) openSheet({type:"house"}); } else drawSheet(); return render(); }

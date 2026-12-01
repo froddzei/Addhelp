@@ -43,6 +43,8 @@ public class AssistActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Dictation dictation;
     private String said = "", partial = "";
+    /** Set when opened from the after-call notification: "samtalet med Mamma (4 min, slut kl 14:06)". */
+    private String about;
     private boolean paused, leaving, asked;
     private TextView status, words;
     private ScrollView scroll;
@@ -64,6 +66,7 @@ public class AssistActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
             | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (saved != null) said = saved.getString("said", "");
+        about = getIntent().getStringExtra("about");
         dictation = new Dictation(this);
         build();
     }
@@ -72,6 +75,8 @@ public class AssistActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        String a = i.getStringExtra("about");
+        if (a != null) about = a;
         if (!leaving) { paused = false; listen(); }
     }
 
@@ -126,7 +131,7 @@ public class AssistActivity extends Activity {
             }
             return;
         }
-        status.setText("Hemmet lyssnar");
+        status.setText(listening());
         pause.setText("Pausa");
         dictation.start();
     }
@@ -158,7 +163,7 @@ public class AssistActivity extends Activity {
     private void show() {
         String all = partial.isEmpty() ? said : said.isEmpty() ? partial : said + " " + partial;
         if (all.isEmpty()) {
-            words.setText("Säg vad som behöver göras, eller vad du undrar.");
+            words.setText(about != null ? "Säg vad ni kom överens om och vad som behöver göras." : "Säg vad som behöver göras, eller vad du undrar.");
             words.setTextColor(muted);
         } else if (!all.contentEquals(words.getText())) {
             words.setText(all);
@@ -192,7 +197,7 @@ public class AssistActivity extends Activity {
     private boolean keep() {
         if (!partial.isEmpty()) { add(partial); partial = ""; }
         if (said.trim().isEmpty()) return false;
-        Store.add(this, "röst", "", said.trim(), System.currentTimeMillis(), null);
+        save(said.trim());
         said = "";
         Toast.makeText(this, "Sparat. Det ligger kvar i Hemmet.", Toast.LENGTH_SHORT).show();
         return true;
@@ -202,10 +207,10 @@ public class AssistActivity extends Activity {
         afterLastWords(new Runnable() {
             @Override public void run() {
                 boolean any = !said.trim().isEmpty();
-                if (any) Store.add(AssistActivity.this, "röst", "", said.trim(), System.currentTimeMillis(), null);
+                if (any) save(said.trim());
                 Intent i = new Intent(AssistActivity.this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                if (any) i.putExtra("cmd", "chefen");
+                if (any) i.putExtra("cmd", about != null ? "inkorg" : "chefen");
                 go(i);
             }
         });
@@ -236,6 +241,20 @@ public class AssistActivity extends Activity {
                 }
             }
         });
+    }
+
+    private String listening() {
+        return about != null ? "Efter " + about : "Hemmet lyssnar";
+    }
+
+    /** A note after a call goes to the inbox (Chefen suggests, you choose); anything else is ordinary speech. */
+    private void save(String t) {
+        if (about != null) {
+            String a = about.substring(0, 1).toUpperCase() + about.substring(1);
+            Store.add(this, "samtal", "Anteckning efter " + about, a + ". Det här sa jag efteråt: " + t, System.currentTimeMillis(), null);
+        } else {
+            Store.add(this, "röst", "", t, System.currentTimeMillis(), null);
+        }
     }
 
     private void copy(String t, String label) {
@@ -342,7 +361,7 @@ public class AssistActivity extends Activity {
         panel.setClickable(true);
 
         status = new TextView(this);
-        status.setText("Hemmet lyssnar");
+        status.setText(listening());
         status.setTextColor(fg);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         status.setTypeface(Typeface.DEFAULT_BOLD);

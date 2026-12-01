@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.CalendarContract;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -55,7 +56,7 @@ public class MainActivity extends Activity {
         "claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "cloudflare.com"
     };
     static final long DAY = 86400000L;
-    static final int REQ_FILE = 11, REQ_PERM = 12, REQ_VOICE = 13, REQ_ACCESS = 14;
+    static final int REQ_FILE = 11, REQ_PERM = 12, REQ_VOICE = 13, REQ_ACCESS = 14, REQ_SETUP = 15;
     static final Pattern CODE_SMS = Pattern.compile(
         "(?is).*(kod|code|verifier|engångs|lösenord|password|bankid|otp).*\\b\\d{4,8}\\b.*");
 
@@ -208,6 +209,112 @@ public class MainActivity extends Activity {
         "android.permission.READ_CALENDAR", "android.permission.RECORD_AUDIO"
     };
 
+    // ---------- setup guide: turns on, one step at a time, everything Hemmet needs ----------
+
+    boolean setupRunning, setupAway;
+    final java.util.HashSet<String> setupTried = new java.util.HashSet<String>();
+
+    boolean batteryOk() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    ArrayList<String> missingPermissions() {
+        ArrayList<String> need = new ArrayList<String>();
+        for (String p : ACCESS) if (!hasPermission(p)) need.add(p);
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (!hasPermission("android.permission.READ_MEDIA_AUDIO")) need.add("android.permission.READ_MEDIA_AUDIO");
+            if (!hasPermission("android.permission.POST_NOTIFICATIONS")) need.add("android.permission.POST_NOTIFICATIONS");
+        } else if (!hasPermission("android.permission.READ_EXTERNAL_STORAGE")) {
+            need.add("android.permission.READ_EXTERNAL_STORAGE");
+        }
+        return need;
+    }
+
+    /** What is still off, in the person's words. Empty when all is on. */
+    ArrayList<String> missingInWords() {
+        ArrayList<String> out = new ArrayList<String>();
+        if (!notifAccessEnabled()) out.add("Läsa notiser (mejl, Kivra, nya inspelningar, notisen efter samtal)");
+        if (!hasPermission("android.permission.READ_CALL_LOG")) out.add("Samtalsloggen (missade samtal, notisen efter samtal)");
+        if (Build.VERSION.SDK_INT >= 33 && !hasPermission("android.permission.POST_NOTIFICATIONS")) out.add("Skicka notiser (påminnelser)");
+        if (!hasPermission("android.permission.RECORD_AUDIO")) out.add("Mikrofonen (prata in)");
+        if (!batteryOk()) out.add("Köras i bakgrunden (annars stänger Samsung av Hemmet)");
+        if (!hasPermission("android.permission.READ_SMS")) out.add("Sms");
+        if (!hasPermission("android.permission.READ_CALENDAR")) out.add("Kalendern");
+        return out;
+    }
+
+    void setupAll() {
+        setupRunning = true;
+        setupTried.clear();
+        setupNext();
+    }
+
+    void setupNext() {
+        if (!setupRunning) return;
+        ArrayList<String> need = missingPermissions();
+        if (!need.isEmpty() && setupTried.add("perms")) {
+            requestPermissions(need.toArray(new String[0]), REQ_SETUP);
+            return;
+        }
+        if (!notifAccessEnabled()) {
+            if (setupTried.add("notif")) { setupAway = true; openNotificationAccess(); return; }
+            if (setupTried.add("restricted")) {
+                setupAway = true;
+                openAppDetails();
+                toast("Var Hemmet gråmarkerad i listan? Tryck på ⋮ uppe till höger här, välj Tillåt begränsade inställningar och gå sedan tillbaka.");
+                return;
+            }
+            if (setupTried.add("notif2")) { setupAway = true; openNotificationAccess(); return; }
+        }
+        if (!batteryOk() && setupTried.add("battery")) { setupAway = true; openBatterySettings(); return; }
+        setupRunning = false;
+        ArrayList<String> left = missingInWords();
+        toast(left.isEmpty() ? "Allt är på. Nu kan Hemmet hålla koll åt er." : left.size() + " saker är fortfarande av. Listan finns under kugghjulet i Hemmet.");
+        collectInBackground();
+    }
+
+    void openAppDetails() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) { }
+    }
+
+    void openBatterySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                toast("Välj Hemmet och sedan Obegränsad.");
+            } catch (Exception ignored) { }
+        }
+    }
+
+    /** Once a day at most, the app itself says what is missing, in case the board has not shown it. */
+    void maybeAskSetup() {
+        final SharedPreferences p = Store.prefs(this);
+        if (setupRunning || p.getBoolean("setupNever", false)) return;
+        if (System.currentTimeMillis() - p.getLong("setupAsked", 0) < 86400000L) return;
+        ArrayList<String> left = missingInWords();
+        if (left.isEmpty()) return;
+        p.edit().putLong("setupAsked", System.currentTimeMillis()).apply();
+        StringBuilder sb = new StringBuilder("För att Hemmet ska kunna hålla koll behöver det här slås på:\n");
+        for (String s : left) sb.append("\n• ").append(s);
+        sb.append("\n\nTryck Slå på, så går Hemmet igenom det steg för steg. Det som Android inte låter en app slå på själv öppnar Hemmet rätt sida för.");
+        new AlertDialog.Builder(this)
+            .setTitle("Hemmet behöver några inställningar")
+            .setMessage(sb.toString())
+            .setPositiveButton("Slå på", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) { setupAll(); }
+            })
+            .setNegativeButton("Senare", null)
+            .setNeutralButton("Fråga inte igen", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) { p.edit().putBoolean("setupNever", true).apply(); }
+            })
+            .show();
+    }
+
     /** Asks for everything Chefen can use in one go (adb can grant the same without dialogs). */
     void requestAccess() {
         ArrayList<String> need = new ArrayList<String>();
@@ -348,6 +455,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == REQ_SETUP) { setupNext(); return; }
         if (code == REQ_ACCESS) {
             if (!notifAccessEnabled()) openNotificationAccess();
             collectInBackground();
@@ -580,6 +688,12 @@ public class MainActivity extends Activity {
         if (web != null) web.onResume();
         if (!transcribing) retryRecordings(false);
         collectInBackground();
+        if (setupRunning && setupAway) {
+            setupAway = false;
+            ui.postDelayed(new Runnable() { @Override public void run() { setupNext(); } }, 700);
+        } else {
+            ui.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing()) maybeAskSetup(); } }, 4000);
+        }
     }
 
     @Override
@@ -621,7 +735,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             lastBridgeContact = System.currentTimeMillis();
-            return "4";
+            return "5";
         }
 
         @JavascriptInterface
@@ -654,6 +768,8 @@ public class MainActivity extends Activity {
                 o.put("audio", hasPermission(Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE"));
                 o.put("notifAccess", notifAccessEnabled());
                 o.put("assistant", isAssistant());
+                o.put("battery", batteryOk());
+                o.put("setupRunning", setupRunning);
                 o.put("sources", Store.sources(MainActivity.this));
                 o.put("apps", Store.apps(MainActivity.this));
                 SharedPreferences p = Store.prefs(MainActivity.this);
@@ -707,6 +823,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openNotificationAccess() {
             ui.post(new Runnable() { @Override public void run() { MainActivity.this.openNotificationAccess(); } });
+        }
+
+        /** Goes through everything that is off, one step at a time. */
+        @JavascriptInterface
+        public void setupAll() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.setupAll(); } });
+        }
+
+        @JavascriptInterface
+        public void openBatterySettings() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.openBatterySettings(); } });
         }
 
         @JavascriptInterface

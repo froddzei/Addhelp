@@ -14,5 +14,8 @@ for p in READ_SMS READ_CALL_LOG READ_CONTACTS READ_CALENDAR RECORD_AUDIO READ_ME
   adb shell pm grant $PKG android.permission.$p 2>/dev/null || echo "Kunde inte ge $p (äldre Android?)"
 done
 adb shell cmd notification allow_listener $PKG/$PKG.NotifListener || true
+# Får köras i bakgrunden, annars stänger Samsung av Hemmet och notiserna uteblir
+adb shell dumpsys deviceidle whitelist +$PKG >/dev/null || true
+adb shell cmd appops set $PKG RUN_ANY_IN_BACKGROUND allow || true
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 echo "Klart: Hemmet är installerat och har tillgång till sms, samtal, kalender, inspelningar och notiser."
