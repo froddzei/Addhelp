@@ -106,10 +106,14 @@ final class Collector {
     }
 
     /** New call recordings (Samsung names them "Samtalsinspelning …" or "Call recording …") go on the transcription queue. */
-    static void findRecordings(Context c) {
+    static synchronized int findRecordings(Context c) {
         String perm = Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE";
-        if (!has(c, perm)) return;
+        if (!has(c, perm)) return 0;
         SharedPreferences p = Store.prefs(c);
+        int n = 0;
+        if (!p.getBoolean("rec14", false)) { // until 1.3 a call that failed was forgotten: look again
+            p.edit().putBoolean("rec14", true).putLong("lastRec", System.currentTimeMillis() - FIRST_LOOKBACK).putString("recQueue", "[]").apply();
+        }
         long sinceSec = since(p, "lastRec") / 1000, newestSec = sinceSec;
         Cursor cur = null;
         try {
@@ -129,12 +133,14 @@ final class Collector {
                 o.put("ms", cur.getLong(3));
                 o.put("id", id);
                 q.put(o);
+                n++;
             }
             p.edit().putString("recQueue", q.toString()).putLong("lastRec", newestSec * 1000).apply();
         } catch (Exception ignored) {
         } finally {
             if (cur != null) cur.close();
         }
+        return n;
     }
 
     static String contactName(Context c, String number) {

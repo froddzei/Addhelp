@@ -3,7 +3,11 @@ package se.hemmet.app;
 import android.app.Notification;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.database.ContentObserver;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
@@ -41,6 +45,49 @@ public class NotifListener extends NotificationListenerService {
         JSONObject apps = sources.optJSONObject("apps");
         if (apps != null && apps.has(pkg)) return apps.optBoolean(pkg, true);
         return !DEFAULT_OFF.contains(pkg);
+    }
+
+    // ---------- a call was just recorded ----------
+
+    private ContentObserver recordings;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable look = new Runnable() {
+        @Override public void run() {
+            new Thread(new Runnable() { @Override public void run() { lookForCalls(); } }, "hemmet-calls").start();
+        }
+    };
+
+    @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        if (recordings != null) return;
+        recordings = new ContentObserver(ui) {
+            @Override public void onChange(boolean self) {
+                ui.removeCallbacks(look);
+                ui.postDelayed(look, 4000); // the file is written to a few times at the end of a call
+            }
+        };
+        try {
+            getContentResolver().registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, recordings);
+        } catch (Exception e) {
+            recordings = null;
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (recordings != null) getContentResolver().unregisterContentObserver(recordings);
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    void lookForCalls() {
+        try {
+            if (!Store.sources(this).optBoolean("recordings", true)) return;
+            int n = Collector.findRecordings(this);
+            if (n > 0) Notify.show(this, 310, n == 1 ? "Samtalet är inspelat" : n + " samtal är inspelade",
+                "Tryck här, så gör Hemmet om det till text och Chefen läser det.", "inkorg");
+        } catch (Exception ignored) { }
     }
 
     @Override

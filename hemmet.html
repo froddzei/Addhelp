@@ -871,10 +871,22 @@ function renderInkorg(){
   } else if(inbox.items.length && ai.busy!=="inbox"){
     h += `<section class="sec"><h2>Oläst <span class="c">${inbox.items.length}</span></h2><div class="rows">${inbox.items.slice(-12).reverse().map(it=>`<div class="setrow"><span class="m"><b>${esc(it.title||it.text.slice(0,60))}</b><small>${esc(SRC[it.source]||"Text")}</small></span></div>`).join("")}</div><div class="acts" style="margin-top:12px"><button class="btn p" data-a="inbox-run" ${!sampleFn||ai.off?"disabled":""}>Låt Chefen läsa</button><button class="btn g" data-a="inbox-clear">Släng</button></div></section>`;
   } else if(!ai.busy) h += `<section class="sec"><p class="calm">Inget nytt.</p></section>`;
+  h += `<div id="calls">${callsHTML()}</div>`;
   if(android) h += `<div class="acts" style="margin-top:16px"><button class="btn" data-a="collect">Leta efter nytt</button><button class="btn g" data-a="pick-sms">Välj sms</button><button class="btn g" data-a="pick-cal">Välj ur kalendern</button></div>`;
   h += `<section class="sec fld"><label for="c-inbox">Klistra in en text</label><textarea id="c-inbox" rows="3" placeholder="Till exempel ett mejl från förskolan">${esc(inbox.text)}</textarea><div><button class="btn" data-a="inbox-run" ${!sampleFn||ai.off?"disabled":""}>Låt Chefen läsa texten</button></div></section>`;
   return h;
 }
+/* Inspelade samtal som håller på att bli text, och de som inte gick. */
+const recName = n => String(n||"").replace(/\.[A-Za-z0-9]+$/,"").replace(/_/g," ");
+let callsSeen = "";
+function callsHTML(){
+  if(!android) return "";
+  const st = androidStatus(), f = Array.isArray(st.recFailed) ? st.recFailed : [], q = Number(st.recQueue)||0;
+  if(!st.transcribeNow && !q && !f.length) return "";
+  return `<section class="sec"><h2>Inspelade samtal</h2>${st.transcribeNow?`<div class="think"><span class="pulse"></span>Gör text av ${esc(recName(st.transcribeNow))}. Låt Hemmet vara öppet.</div>`:""}${q?`<p class="hint">${q} samtal väntar.</p>`:""}
+    ${f.length?`<div class="rows">${f.map(x=>`<div class="setrow"><span class="m"><b>${esc(recName(x.name))}</b><small>${esc(cap(String(x.error||"gick inte att göra text av")))}</small></span></div>`).join("")}</div><div class="acts" style="margin-top:8px"><button class="btn" data-a="rec-retry">Försök igen</button><button class="btn g" data-a="rec-drop">Ta bort ur listan</button></div><p class="hint" style="margin-top:6px">Annars: öppna samtalet i Röstinspelning, gör om det till text där och tryck Dela, Hemmet.</p>`:""}</section>`;
+}
+if(android) setInterval(()=>{ const el = $("#calls"); if(!el || document.visibilityState!=="visible") return; const h = callsHTML(); if(h!==callsSeen){ callsSeen = h; el.innerHTML = h; } }, 2500);
 const busyBox = k => ai.busy===k ? `<div class="think" style="margin-top:12px"><span class="pulse"></span>Chefen tänker. Det kan ta upp till en minut. <button class="lnk" data-a="ai-stop">Avbryt</button></div>` : "";
 const errBox = k => ai.errFor===k && ai.err ? `<div class="ban">${esc(ai.err)}</div>` : "";
 const addLabel = l => { const n=l.filter(x=>x.on).length; return n ? `Lägg in ${n===1?"den":n+" saker"}` : "Välj något"; };
@@ -1424,6 +1436,7 @@ function pollAndroid(){
   let r; try { r = JSON.parse(android.takePending()); } catch { return; }
   if(r && r.command==="nu") openFocus();
   if(r && r.command==="plan") openPlan();
+  if(r && r.command==="inkorg"){ if(sheet && sheet.type!=="talk") closeSheet(); setView("inkorg"); }
   if(r && r.command==="chefen") talk.want = Date.now();
   if(talk.want) setTimeout(autoGo, 300);
   if(!r || !Array.isArray(r.items) || !r.items.length) return;
@@ -1466,9 +1479,9 @@ function sourcesHTML(){
   const list = Object.keys(apps).sort((a,b)=>String(apps[a]).localeCompare(String(apps[b]),"sv"));
   return `<p class="hint">Allt stannar på telefonen tills du öppnar Hemmet. Inloggningskoder och BankID läses aldrig.</p>
     ${missing.length?`<button class="btn p" data-a="access">Ge Hemmet tillgång</button>`:""}
-    <div class="rows">${r("sms","Sms","Nya sms sedan sist",st.sms!==false)}${r("calls","Missade samtal","Som ingen har ringt tillbaka",st.calls!==false)}${r("recordings","Inspelade samtal","Görs om till text på telefonen",st.audio!==false&&st.mic!==false)}</div>
+    <div class="rows">${r("sms","Sms","Nya sms sedan sist",st.sms!==false)}${r("calls","Missade samtal","Som ingen har ringt tillbaka",st.calls!==false)}${r("recordings","Inspelade samtal","Görs om till text på telefonen",st.audio!==false&&st.mic!==false)}${"recFailed" in st?`<label class="setrow"><span class="m"><b>Googles taligenkänning på nätet</b><small>Används bara om telefonen inte klarar svenska själv. Ljudet från samtalet skickas då till Google.</small></span><input type="checkbox" data-src="recOnline" ${src.recOnline===true?"checked":""}></label>`:""}</div>
     ${st.transcribeNow?`<p class="hint">Gör text av: ${esc(st.transcribeNow)} …</p>`:""}${st.recQueue?`<p class="hint">${esc(st.recQueue)} samtal väntar på att bli text.</p>`:""}${st.transcribeError?`<p class="hint">Senaste samtalet gick inte att göra text av: ${esc(st.transcribeError)}</p>`:""}
-    <div class="fld"><span class="lb">Notiser från appar</span>${!st.notifAccess?`<div><button class="btn" data-a="notif">Slå på</button></div>`:list.length?`<div class="rows">${list.map(p=>`<label class="setrow"><span class="m"><b>${esc(apps[p])}</b>${CHAT_APPS.has(p)?"<small>Privata chattar, av från början</small>":""}</span><input type="checkbox" data-app="${esc(p)}" ${appOn(p)?"checked":""}></label>`).join("")}</div>`:`<p class="hint">Apparna dyker upp här när de har skickat en notis.</p>`}</div>`;
+    <div class="fld"><span class="lb">Notiser från appar</span><p class="hint">Här syns bara appar som skickar notiser på den här telefonen. Outlook syns inte om dess notiser är avstängda.</p>${!st.notifAccess?`<div><button class="btn" data-a="notif">Slå på</button></div>`:list.length?`<div class="rows">${list.map(p=>`<label class="setrow"><span class="m"><b>${esc(apps[p])}</b>${CHAT_APPS.has(p)?"<small>Privata chattar, av från början</small>":""}</span><input type="checkbox" data-app="${esc(p)}" ${appOn(p)?"checked":""}></label>`).join("")}</div>`:`<p class="hint">Apparna dyker upp här när de har skickat en notis.</p>`}</div>`;
 }
 function saveSources(){
   if(!android) return;
@@ -1509,6 +1522,8 @@ async function act(b){
     case "planrem-save": { const p=planRem(); savePlanRem({...p, on:$("#p-on").checked, time:$("#p-time")?$("#p-time").value||p.time:p.time}); render(); return openSheet({type:"set"}); }
     case "set-assist": return openSheet({type:"assist"});
     case "assist-open": try { android.openAssistantSettings(); } catch {} return;
+    case "rec-retry": try { android.retryRecordings(); } catch {} return toast("Försöker igen …");
+    case "rec-drop": try { android.dropRecordings(); } catch {} return render();
     case "added-ok": inbox.added=[]; saveInbox(); return render();
     case "added-undo": return undoAdded(+b.dataset.i);
     case "focus": return openFocus();

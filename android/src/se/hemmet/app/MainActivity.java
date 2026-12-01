@@ -269,6 +269,31 @@ public class MainActivity extends Activity {
         }, "hemmet-collect").start();
     }
 
+    /** Puts calls that failed back on the queue: all of them, or only those that may work by themselves now. */
+    void retryRecordings(boolean all) {
+        SharedPreferences p = Store.prefs(this);
+        try {
+            JSONArray f = new JSONArray(p.getString("recFailed", "[]")), q = new JSONArray(p.getString("recQueue", "[]")), keep = new JSONArray();
+            for (int k = 0; k < f.length(); k++) {
+                JSONObject j = f.getJSONObject(k);
+                if (all || (j.optBoolean("later") && j.optInt("tries") < 3)) {
+                    j.put("tries", j.optInt("tries") + 1);
+                    q.put(j);
+                } else keep.put(j);
+            }
+            String now = p.getString("recNow", ""); // the app was closed in the middle of this one
+            if (!transcribing && !now.isEmpty()) {
+                JSONObject j = new JSONObject(now);
+                j.put("tries", j.optInt("tries") + 1);
+                if (j.optInt("tries") < 4) q.put(j);
+                p.edit().remove("recNow").apply();
+            }
+            p.edit().putString("recQueue", q.toString()).putString("recFailed", keep.toString()).apply();
+            if (all) p.edit().remove("transcribeError").apply();
+        } catch (Exception ignored) { }
+        processRecordings();
+    }
+
     /** Transcribes queued call recordings one at a time while the app is open. */
     void processRecordings() {
         if (transcribing || !hasPermission("android.permission.RECORD_AUDIO")) return;
@@ -284,18 +309,25 @@ public class MainActivity extends Activity {
             return;
         }
         transcribing = true;
-        p.edit().putString("transcribeNow", job.optString("name")).apply();
-        Transcriber.run(this, Uri.parse(job.optString("uri")), new Transcriber.Done() {
-            @Override public void done(String text, String error) {
+        p.edit().putString("transcribeNow", job.optString("name")).putString("recNow", job.toString()).apply();
+        Transcriber.run(getApplicationContext(), Uri.parse(job.optString("uri")), new Transcriber.Done() {
+            @Override public void done(String text, String error, boolean later) {
                 transcribing = false;
-                p.edit().remove("transcribeNow").apply();
+                p.edit().remove("transcribeNow").remove("recNow").apply();
                 String name = job.optString("name").replaceAll("\\.[A-Za-z0-9]+$", "").replace('_', ' ');
                 if (text != null) {
                     Store.add(MainActivity.this, "samtal", "Samtal: " + name, "Utskrift av inspelat samtal (" + name + "):\n" + text,
                         job.optLong("at"), "r:" + job.optLong("id"));
                     p.edit().remove("transcribeError").apply();
                 } else {
-                    p.edit().putString("transcribeError", name + ": " + error).apply();
+                    try { // never lose a call: keep it, so it can be tried again
+                        job.put("error", error);
+                        job.put("later", later);
+                        JSONArray f = new JSONArray(p.getString("recFailed", "[]"));
+                        f.put(job);
+                        while (f.length() > 20) f.remove(0);
+                        p.edit().putString("recFailed", f.toString()).putString("transcribeError", name + ": " + error).apply();
+                    } catch (Exception ignored) { }
                 }
                 processRecordings();
             }
@@ -546,6 +578,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        if (!transcribing) retryRecordings(false);
         collectInBackground();
     }
 
@@ -588,7 +621,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             lastBridgeContact = System.currentTimeMillis();
-            return "3";
+            return "4";
         }
 
         @JavascriptInterface
@@ -627,6 +660,7 @@ public class MainActivity extends Activity {
                 o.put("transcribeNow", p.getString("transcribeNow", ""));
                 o.put("transcribeError", p.getString("transcribeError", ""));
                 o.put("recQueue", new JSONArray(p.getString("recQueue", "[]")).length());
+                o.put("recFailed", new JSONArray(p.getString("recFailed", "[]")));
                 o.put("android", Build.VERSION.SDK_INT);
                 return o.toString();
             } catch (Exception e) {
@@ -683,6 +717,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void collectNow() {
             ui.post(new Runnable() { @Override public void run() { collectInBackground(); } });
+        }
+
+        @JavascriptInterface
+        public void retryRecordings() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.retryRecordings(true); } });
+        }
+
+        @JavascriptInterface
+        public void dropRecordings() {
+            Store.prefs(MainActivity.this).edit().putString("recFailed", "[]").remove("transcribeError").apply();
         }
 
         /** {"sms":true,"calls":true,"recordings":true,"apps":{"com.whatsapp":true}} */

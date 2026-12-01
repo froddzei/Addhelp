@@ -24,7 +24,7 @@ final class Notify {
         } catch (Exception ignored) { }
     }
 
-    /** cmd is what the board opens when the notification is tapped: "nu", "plan" or null for the calendar. */
+    /** cmd is what the board opens when the notification is tapped: "nu", "plan", "inkorg" or null for the calendar. */
     static void show(Context c, int id, String title, String text, String cmd) {
         ensureChannel(c);
         Intent open = new Intent(c, MainActivity.class)
