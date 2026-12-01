@@ -240,6 +240,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** RoleManager is API 29; the build SDK is 23. */
+    boolean isAssistant() {
+        try {
+            Object rm = getSystemService("role");
+            return rm != null && (Boolean) rm.getClass().getMethod("isRoleHeld", String.class).invoke(rm, "android.app.role.ASSISTANT");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    void openAssistantSettings() {
+        for (String a : new String[]{"android.settings.VOICE_INPUT_SETTINGS", "android.settings.MANAGE_DEFAULT_APPS_SETTINGS", "android.settings.SETTINGS"}) {
+            try {
+                startActivity(new Intent(a));
+                toast("Välj Digital assistentapp och sedan Hemmet.");
+                return;
+            } catch (Exception ignored) { }
+        }
+    }
+
     void collectInBackground() {
         new Thread(new Runnable() {
             @Override public void run() {
@@ -568,7 +588,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             lastBridgeContact = System.currentTimeMillis();
-            return "2";
+            return "3";
         }
 
         @JavascriptInterface
@@ -600,6 +620,7 @@ public class MainActivity extends Activity {
                 o.put("mic", hasPermission("android.permission.RECORD_AUDIO"));
                 o.put("audio", hasPermission(Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE"));
                 o.put("notifAccess", notifAccessEnabled());
+                o.put("assistant", isAssistant());
                 o.put("sources", Store.sources(MainActivity.this));
                 o.put("apps", Store.apps(MainActivity.this));
                 SharedPreferences p = Store.prefs(MainActivity.this);
@@ -655,6 +676,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openAssistantSettings() {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.openAssistantSettings(); } });
+        }
+
+        @JavascriptInterface
         public void collectNow() {
             ui.post(new Runnable() { @Override public void run() { collectInBackground(); } });
         }
@@ -682,7 +708,7 @@ public class MainActivity extends Activity {
             ui.post(new Runnable() { @Override public void run() { MainActivity.this.speak(t); } });
         }
 
-        /** json: {"daily":[{"h":8,"m":0}], "title":"…", "text":"…", "alarms":[{"at":ms,"title":"…","text":"…"}]} */
+        /** json: {"daily":[{"h":8,"m":0}], "weekly":[{"wd":0,"h":18,"m":0,"title":"…","text":"…"}], "title":"…", "text":"…", "alarms":[{"at":ms,"title":"…","text":"…"}]} */
         @JavascriptInterface
         public void setReminders(final String json) {
             ui.post(new Runnable() {

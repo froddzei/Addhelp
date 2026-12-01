@@ -55,6 +55,14 @@ final class Dictation {
         }
     }
 
+    /** Call on the main thread. Lets go of the microphone at once, so another app can use it. */
+    void cancel() {
+        synchronized (this) { on = false; }
+        ui.removeCallbacksAndMessages(null);
+        if (sr != null) try { sr.cancel(); } catch (Exception ignored) { }
+        release();
+    }
+
     /** {"on":true,"text":"finished words since last time","partial":"…","error":""} */
     synchronized String take() {
         try {

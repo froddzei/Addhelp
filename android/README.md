@@ -2,14 +2,15 @@
 
 Appen visar er delade tavla och ger den tillgång till telefonen:
 
+- **Digital assistent** (från version 1.3): välj Hemmet som assistent under **kugghjulet → Håll in sidoknappen**. Håll in knappen och prata så länge du vill. Välj sedan om orden ska till Chefen, ChatGPT eller Gemini. Inget skickas innan dess.
 - **Samlar in själv**: nya sms, missade samtal som ingen ringt tillbaka, inspelade samtal (görs om till text på telefonen) och notiser från appar som Outlook, Gmail och Kivra. Privata chattappar är avstängda från början. Inloggningskoder och BankID läses aldrig.
 - **Prata in**: mikrofonen lyssnar tills du själv trycker Klar (från version 1.2). Chefen gör saker av det du sa och visar ett förslag.
 - **Kalender**: händelser de närmaste två veckorna, även från Outlook om kalendersynk är på i Outlook-appen.
 - **Dela till Hemmet**: mejl från Outlook, sms eller en samtalsutskrift. Tryck Dela och välj Hemmet, så läser Chefen texten och föreslår uppgifter.
-- **Påminnelser**: telefonen säger till om dagens sysslor vid valda tider, och när tiden är ute i Nu-läget.
+- **Påminnelser**: telefonen säger till om dagens sysslor vid valda tider, när tiden är ute i Nu-läget, och en gång i veckan om att planera (går att stänga av).
 - **Uppläsning**: Nu-läget kan läsa upp tid och nästa syssla.
 
-Inget läggs in på tavlan förrän du bockat för det.
+Bokade tider i sms och mejl läggs i kalendern direkt och går att ångra. Allt annat är förslag som du bockar för, och de hamnar i listan utan dag.
 
 ## Installera från datorn (rekommenderas)
 

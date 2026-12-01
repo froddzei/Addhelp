@@ -105,7 +105,7 @@ final class Collector {
         }
     }
 
-    /** New call recordings (Samsung saves them in Recordings/Call) go on the transcription queue. */
+    /** New call recordings (Samsung names them "Samtalsinspelning …" or "Call recording …") go on the transcription queue. */
     static void findRecordings(Context c) {
         String perm = Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_EXTERNAL_STORAGE";
         if (!has(c, perm)) return;
@@ -116,8 +116,8 @@ final class Collector {
             JSONArray q = new JSONArray(p.getString("recQueue", "[]"));
             cur = c.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 new String[]{"_id", "_display_name", "date_added", "duration", "_data"},
-                "date_added > ? AND (_data LIKE ? OR _data LIKE ? OR _display_name LIKE ? OR _display_name LIKE ?)",
-                new String[]{String.valueOf(sinceSec), "%/Call/%", "%/Call recordings/%", "Samtal %", "Call %"},
+                "date_added > ? AND (_data LIKE ? OR _data LIKE ? OR _display_name LIKE ? OR _display_name LIKE ? OR _display_name LIKE ?)",
+                new String[]{String.valueOf(sinceSec), "%/Call/%", "%/Call recordings/%", "Samtal %", "Samtalsinspelning%", "Call %"},
                 "date_added ASC");
             while (cur != null && cur.moveToNext()) {
                 long id = cur.getLong(0), added = cur.getLong(2);

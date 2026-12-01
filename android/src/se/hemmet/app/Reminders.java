@@ -13,11 +13,13 @@ import java.util.Calendar;
 
 /**
  * Reminders the board asks for. The page sends the whole set each time:
- * {"daily":[{"h":8,"m":0}], "title":"…", "text":"…", "alarms":[{"at":ms,"title":"…","text":"…"}]}
- * Daily reminders fire every day at the given times with the latest text; alarms fire once.
+ * {"daily":[{"h":8,"m":0}], "weekly":[{"wd":0,"h":18,"m":0,"title":"…","text":"…"}], "title":"…", "text":"…",
+ *  "alarms":[{"at":ms,"title":"…","text":"…"}]}
+ * Daily reminders fire every day at the given times with the latest text, weekly ones once a week
+ * (wd 0 = Sunday) with the latest text; alarms fire once.
  */
 final class Reminders {
-    static final int MAX_DAILY = 6, MAX_ALARMS = 12;
+    static final int MAX_DAILY = 6, MAX_ALARMS = 12, MAX_WEEKLY = 2;
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("hemmet", Context.MODE_PRIVATE);
@@ -40,8 +42,8 @@ final class Reminders {
 
     static boolean hasAny(Context c) {
         JSONObject o = load(c);
-        JSONArray d = o.optJSONArray("daily"), a = o.optJSONArray("alarms");
-        return (d != null && d.length() > 0) || (a != null && a.length() > 0);
+        JSONArray d = o.optJSONArray("daily"), a = o.optJSONArray("alarms"), w = o.optJSONArray("weekly");
+        return (d != null && d.length() > 0) || (a != null && a.length() > 0) || (w != null && w.length() > 0);
     }
 
     static PendingIntent intent(Context c, int code, String kind, int index) {
@@ -58,6 +60,7 @@ final class Reminders {
         if (am == null) return;
         for (int k = 0; k < MAX_DAILY; k++) am.cancel(intent(c, 1000 + k, "daily", k));
         for (int k = 0; k < MAX_ALARMS; k++) am.cancel(intent(c, 2000 + k, "alarm", k));
+        for (int k = 0; k < MAX_WEEKLY; k++) am.cancel(intent(c, 3000 + k, "weekly", k));
 
         JSONObject o = load(c);
         long now = System.currentTimeMillis();
@@ -73,6 +76,22 @@ final class Reminders {
                 cal.set(Calendar.MILLISECOND, 0);
                 if (cal.getTimeInMillis() <= now + 1000) cal.add(Calendar.DAY_OF_YEAR, 1);
                 set(am, cal.getTimeInMillis(), intent(c, 1000 + k, "daily", k));
+            }
+        }
+        JSONArray weekly = o.optJSONArray("weekly");
+        if (weekly != null) {
+            for (int k = 0; k < Math.min(MAX_WEEKLY, weekly.length()); k++) {
+                JSONObject d = weekly.optJSONObject(k);
+                if (d == null) continue;
+                Calendar cal = Calendar.getInstance();
+                cal.set(Calendar.HOUR_OF_DAY, Math.max(0, Math.min(23, d.optInt("h", 18))));
+                cal.set(Calendar.MINUTE, Math.max(0, Math.min(59, d.optInt("m", 0))));
+                cal.set(Calendar.SECOND, 0);
+                cal.set(Calendar.MILLISECOND, 0);
+                int want = Math.max(0, Math.min(6, d.optInt("wd", 0))) + 1; // Calendar.SUNDAY = 1
+                cal.add(Calendar.DAY_OF_YEAR, (want - cal.get(Calendar.DAY_OF_WEEK) + 7) % 7);
+                if (cal.getTimeInMillis() <= now + 1000) cal.add(Calendar.DAY_OF_YEAR, 7);
+                set(am, cal.getTimeInMillis(), intent(c, 3000 + k, "weekly", k));
             }
         }
         JSONArray alarms = o.optJSONArray("alarms");

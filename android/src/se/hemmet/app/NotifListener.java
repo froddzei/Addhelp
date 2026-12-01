@@ -85,7 +85,7 @@ public class NotifListener extends NotificationListenerService {
         long last = Store.prefs(this).getLong("lastNudge", 0);
         if (n >= 5 && System.currentTimeMillis() - last > 6 * 3600000L) {
             Store.prefs(this).edit().putLong("lastNudge", System.currentTimeMillis()).apply();
-            Notify.show(this, 300, "Chefen har " + n + " nya saker", "Öppna Hemmet så går Chefen igenom dem och föreslår vad som behöver göras.");
+            Notify.show(this, 300, "Chefen har " + n + " nya saker", "Öppna Hemmet så går Chefen igenom dem och föreslår vad som behöver göras.", null);
         }
     }
 

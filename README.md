@@ -8,12 +8,15 @@ Vardagssysslor (disk, tvätt, dammsugning) hör inte hit. Det här är för allt
 
 ## Så funkar den
 
-- **Kalender**: fyra veckor, måndag till söndag, med den här veckan överst och idag markerad. Under kalendern står allt utskrivet dag för dag. Tryck på en dag för att se eller lägga till.
+- **Kalender**: fyra veckor, måndag till söndag, med den här veckan överst och idag markerad. Här ligger bara det ni själva har lagt ut, och bokade tider.
+- **Att göra**: listan med allt som saknar dag, i tre grupper: Dags nu (högst sju), Snart och Senare. Ordningen kommer av när saken bör göras. Dra en sak till en dag (håll in den först på pekskärm), eller tryck på den och sedan på dagen. Det som inte blev av hamnar överst i listan igen. På en liggande iPad eller dator ligger listan bredvid kalendern.
+- **Planera veckan**: en sak i taget, välj dag eller hoppa över. Påminner en gång i veckan, och går att stänga av per skärm.
+- **Inga förifyllda datum**: varken årsplanen eller Chefen får lägga ut något på en dag. Undantaget är bokade tider i sms, mejl och samtal, och dagar som någon säger högt. Det kontrolleras i koden (`SAID`, `normTask`, `bookFromText`), inte bara i frågan till Chefen.
 - **Ansvar**: vem som ser till vad (huset, garaget, trädgården, bilarna …), projekt med steg, och hela året månad för månad.
-- **Årsplanen**: byggs av vad som finns i huset. Varje sak har rätt årstid och en fast dag, till exempel hängrännor i maj och november, på en lördag. Allt smått samlas i **Husrundan** första söndagen i månaden. Planen ligger i `hemmet.html` (`CAT` och `ROUND`), inte hos AI:n. Fasta id:n gör att inget kan läggas in dubbelt.
+- **Årsplanen**: byggs av vad som finns i huset. Varje sak dyker upp i listan när det är rätt årstid, till exempel hängrännor i maj och november. Allt smått samlas i **Husrundan** en gång i månaden. Planen ligger i `hemmet.html` (`CAT` och `ROUND`), inte hos AI:n. Fasta id:n gör att inget kan läggas in dubbelt.
 - **Prata in**: prata så länge du vill och ta pauser. Inget skickas förrän du trycker Klar. Chefen (Claude) gör saker av det du sa, frågar om något är oklart och visar ett förslag innan något läggs in.
-- **Inkorg**: det Chefen har hittat i sms, mejl och samtal. Inget läggs in förrän du har valt.
-- **Kugghjulet**: allt man ställer in en gång: vem du är, huset och familjen, fasta dagar, påminnelser och vad Chefen läser.
+- **Inkorg**: det Chefen har hittat i sms, mejl och samtal. Bokade tider läggs i kalendern direkt, med Ångra. En påminnelse om samma tid ger ingen dubblett, en ombokning flyttar tiden. Allt annat är förslag.
+- **Kugghjulet**: allt man ställer in en gång: vem som använder skärmen (eller att den är delad), huset och familjen, påminnelser, sidoknappen och vad Chefen läser.
 - **Nu-läget**: en sak i taget, med klocka och tidtagare.
 
 ## Filer
