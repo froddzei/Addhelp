@@ -565,6 +565,7 @@ const focus = {open:false, want:false, more:false, skipped:new Set(), running:nu
 const android = (()=>{ try { const a = window.HemmetAndroid; return a && typeof a.takePending==="function" ? a : null; } catch { return null; } })();
 const hasDict = !!(android && typeof android.startDictation==="function");
 const hasAssist = !!(android && typeof android.openAssistantSettings==="function");
+const hasConnect = !!(android && typeof android.connectOutlook==="function");
 
 const have = () => new Set(profile.have||[]);
 const days = () => ({big:6, small:0, bills:25, ...(settings?.days||{})});
@@ -897,7 +898,7 @@ function renderInkorg(){
     h += `<section class="sec"><h2>Oläst <span class="c">${inbox.items.length}</span></h2><div class="rows">${inbox.items.slice(-12).reverse().map(it=>`<div class="setrow"><span class="m"><b>${esc(it.title||it.text.slice(0,60))}</b><small>${esc(SRC[it.source]||"Text")}</small></span></div>`).join("")}</div><div class="acts" style="margin-top:12px"><button class="btn p" data-a="inbox-run" ${!sampleFn||ai.off?"disabled":""}>Låt Chefen läsa</button><button class="btn g" data-a="inbox-clear">Släng</button></div></section>`;
   } else if(!ai.busy) h += `<section class="sec"><p class="calm">Inget nytt.</p></section>`;
   h += `<div id="calls">${callsHTML()}</div>`;
-  if(mail.ready) h += `<div class="acts" style="margin-top:16px"><button class="btn" data-a="mail-read" ${!sampleFn||ai.off||ai.busy?"disabled":""}>Läs Outlook</button><span class="hint">${esc(mailWhen())}</span></div>`;
+  if(mail.ready) h += `<div class="acts" style="margin-top:16px">${mailOff() ? connectBtn("btn") : `<button class="btn" data-a="mail-read" ${!sampleFn||ai.off||ai.busy?"disabled":""}>Läs Outlook</button>`}<span class="hint">${esc(mailOff()?mailStatus():mailWhen())}</span></div>`;
   if(android) h += `<div class="acts" style="margin-top:16px"><button class="btn" data-a="collect">Leta efter nytt</button><button class="btn g" data-a="pick-sms">Välj sms</button><button class="btn g" data-a="pick-cal">Välj ur kalendern</button></div>`;
   h += `<section class="sec fld"><label for="c-inbox">Klistra in en text</label><textarea id="c-inbox" rows="3" placeholder="Till exempel ett mejl från förskolan">${esc(inbox.text)}</textarea><div><button class="btn" data-a="inbox-run" ${!sampleFn||ai.off?"disabled":""}>Låt Chefen läsa texten</button></div></section>`;
   return h;
@@ -1061,11 +1062,11 @@ const SHEETS = {
       <p class="hint">Är Hemmet gråmarkerad när du ska slå på notiser? Öppna Inställningar → Appar → Hemmet, tryck på ⋮ uppe till höger och välj <b>Tillåt begränsade inställningar</b>.</p>
       <p class="hint">Allt det här kan också slås på från datorn med install.ps1.</p>`; }},
   mail:{live:true, draw(){
-    const off = mail.state==="server_not_connected" || mail.state==="server_not_found";
+    const off = mailOff(), read = (cls,label) => `<button class="btn ${cls} big" data-a="mail-read" ${!mail.ready||!sampleFn||ai.off||ai.busy?"disabled":""}>${label}</button>`;
     return `${head("Mejl från Outlook","gear")}<p style="margin:0;font-weight:700">${esc(mailStatus())}</p>
-      ${off?`<div class="rows" style="padding:14px"><p style="margin:0 0 6px"><b>Koppla en gång, på datorn:</b></p><p class="hint">1. Öppna claude.ai/customize/connectors</p><p class="hint">2. Välj Microsoft 365, Connect, Personal account</p><p class="hint">3. Logga in med ditt Outlook-konto</p></div>`:""}
       <p class="hint">Chefen söker och läser nya mejl utan notiser. Bokade tider läggs i kalendern, resten blir förslag. Hemmet kan inte skicka, ändra eller ta bort mejl.</p>
-      <button class="btn p big" data-a="mail-read" ${!mail.ready||!sampleFn||ai.off||ai.busy?"disabled":""}>Läs Outlook nu</button>
+      ${off?`${connectBtn("btn p big")}<p class="hint">${hasConnect?"Görs en gång. Tryck Microsoft 365, Connect, Personal account och logga in med ditt Outlook-konto. Tryck sedan Klar.":"Görs en gång. Sidan öppnas i webbläsaren: Microsoft 365, Connect, Personal account. Kom sedan tillbaka hit och ladda om."}</p>${read("g","Jag har redan kopplat, prova")}`:`${read("p","Läs Outlook nu")}${connectBtn("btn g")}`}
+      ${mail.last?`<p class="hint">Senaste svar från kopplingen: ${esc(mail.last)}</p>`:""}
       <div class="rows list"><label><input type="checkbox" data-mailauto ${mail.auto?"checked":""}><span>Läs nya mejl när Hemmet öppnas (högst var sjätte timme)</span></label></div>`; }},
   talk:{full:true, draw:talkHTML}
 };
@@ -1363,12 +1364,15 @@ async function takeResult(r, srcOf){
 
 /* ---------- Outlook, genom Claudes Microsoft 365-koppling. Bara sök och läs. ---------- */
 const MAIL = "Microsoft 365", MAIL_SEARCH = "outlook_email_search", MAIL_READ = "read_resource";
-const mail = {mcp:null, ready:false, state:"", at:0, tried:0, auto:true, uid:null, loaded:false};
+const mail = {mcp:null, ready:false, state:"", at:0, tried:0, auto:true, uid:null, loaded:false, last:""};
 const MAILMSG = {
   server_not_connected:"Outlook är inte kopplat än.", server_not_found:"Outlook är inte kopplat än.", selection_required:"Claude vet inte vilken koppling som gäller. Välj en under Connectors på claude.ai.",
   needs_reauth:"Outlook behöver loggas in igen, på claude.ai under Connectors.", not_in_manifest:"Hemmet fick inte läsa Outlook. Ladda om sidan och tryck Tillåt när frågan kommer.", consent_required:"Hemmet fick inte läsa Outlook. Tryck igen och välj Tillåt.",
   approval_required:"Claude behöver ditt godkännande för att läsa Outlook.", blocked_by_policy:"Kontots regler tillåter inte att Outlook läses.", server_unavailable:"Outlook svarar inte just nu. Prova igen om en stund.", rate_limited:"För många frågor just nu. Prova igen om en stund.", tools_unavailable:"Den här versionen av Claude kan inte läsa Outlook från Hemmet."
 };
+const mailOff = () => ["server_not_connected","server_not_found","needs_reauth"].includes(mail.state);
+/* I appen öppnas kopplingen inne i Hemmet, på samma Claude-konto. Annars som länk. */
+const connectBtn = cls => hasConnect ? `<button class="${cls}" data-a="mail-connect">Koppla Outlook</button>` : `<a class="${cls}" style="text-align:center;text-decoration:none;color:inherit" href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Koppla Outlook</a>`;
 const mailWhen = () => mail.at ? `Läst ${iso(new Date(mail.at))===today()?"idag":dayShort(iso(new Date(mail.at)))} kl ${new Date(mail.at).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}` : "Inte läst än";
 const mailStatus = () => !mail.mcp ? "Inte tillgängligt här" : mail.state ? (MAILMSG[mail.state]||"Gick inte att läsa") : mail.at ? mailWhen() : "Redo att läsa";
 async function connectMail(){
@@ -1382,6 +1386,12 @@ async function connectMail(){
   try { const u = await window.claude.use("user"); mail.uid = u && u.id ? await u.id() : null; } catch {}
   try { if(store.db && mail.uid){ const d = await store.db.doc(`data/users/${mail.uid}/mail`).get(); if(d.exists){ const v = d.data(); mail.at = Number(v.at)||0; mail.auto = v.auto!==false; } } } catch {}
   mail.loaded = true; changed(); mailAuto();
+}
+/* Tillbaka från kopplingssidan: visa knappen som läser. */
+function afterConnect(t){
+  if(!mail.loaded || !loaded.items || !sampleFn){ if(Date.now()-t<20000) setTimeout(()=>afterConnect(t),600); return; }
+  if(mail.state==="server_not_connected" || mail.state==="needs_reauth") mail.state = "";
+  openSheet({type:"mail"});
 }
 async function saveMail(){ try { if(store.db && mail.uid) await store.db.doc(`data/users/${mail.uid}/mail`).set({at:mail.at, auto:mail.auto}); } catch {} }
 /* Läser själv när Hemmet öppnas, högst var sjätte timme, och bara sedan någon har tryckt Läs Outlook en gång. */
@@ -1398,8 +1408,18 @@ async function readMail(quiet){
   const stop = code => { mail.state = code; if(!quiet){ ai.errFor="mail"; ai.err = MAILMSG[code]||"Outlook gick inte att läsa just nu."; } changed(); };
   let dSearch=null, dRead=null, code="";
   if(!quiet){ ai.err=""; ai.errFor="mail"; try { const p = await window.claude.use("permissions"); if(p) await p.request(["mcp:"+MAIL]); } catch {} }
-  try { dSearch = await mail.mcp.describeTool(MAIL, MAIL_SEARCH); } catch(e){ if(e && ["server_not_connected","needs_reauth","not_in_manifest"].includes(e.code)) return stop(e.code); }
-  if(!dSearch) return stop("okänt");
+  mail.last = "";
+  const say = (w,e) => { mail.last = `${w}: ${String(e && e.code || "fel")}${e && e.message ? ", "+String(e.message).slice(0,160) : ""}`; return e && e.code; };
+  const describe = async () => { try { dSearch = await mail.mcp.describeTool(MAIL, MAIL_SEARCH); return ""; } catch(e){ return say("schema",e) || "okänt"; } };
+  let c = await describe();
+  if(c==="server_not_connected" || c==="needs_reauth" || (c && quiet)) return stop(c);
+  if(c){
+    // Inget schema än. Ett tomt anrop ber om tillåtelse och visar om kopplingen finns; det läser inget.
+    let hint = "";
+    try { await mail.mcp.callTool(MAIL, MAIL_SEARCH, {}, {cache:false}); }
+    catch(e){ const k = say("anrop",e); if(k==="tool_error") hint = String(e.message||"").slice(0,600); else if(MAILMSG[k] && k!=="approval_required") return stop(k); else if(!["tool_error","bad_request","upstream_error"].includes(k)) return stop(k||"okänt"); }
+    if(await describe()) dSearch = {description:`Söker mejl i Outlook. Schemat är okänt, så läs felmeddelanden noga. ${hint}`, inputSchema:{type:"object"}};
+  }
   try { dRead = await mail.mcp.describeTool(MAIL, MAIL_READ); } catch {}
   let found = "", nS=0, nR=0;
   const call = async (tool, input, max) => {
@@ -1563,6 +1583,7 @@ function pollAndroid(){
   let r; try { r = JSON.parse(android.takePending()); } catch { return; }
   if(r && r.command==="nu") openFocus();
   if(r && r.command==="plan") openPlan();
+  if(r && r.command==="outlook") afterConnect(Date.now());
   if(r && r.command==="inkorg"){ if(sheet && sheet.type!=="talk") closeSheet(); setView("inkorg"); }
   if(r && r.command==="chefen") talk.want = Date.now();
   if(talk.want) setTimeout(autoGo, 300);
@@ -1651,6 +1672,7 @@ async function act(b){
     case "set-assist": return openSheet({type:"assist"});
     case "assist-open": try { android.openAssistantSettings(); } catch {} return;
     case "set-mail": return openSheet({type:"mail"});
+    case "mail-connect": try { android.connectOutlook(); } catch {} return;
     case "mail-read": { if(sheet) closeSheet(); if(view!=="inkorg") setView("inkorg"); return readMail(false); }
     case "rec-retry": try { android.retryRecordings(); } catch {} return toast("Försöker igen …");
     case "rec-drop": try { android.dropRecordings(); } catch {} return render();

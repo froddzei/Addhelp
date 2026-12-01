@@ -68,6 +68,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Koppla Outlook: Claudes kopplingssida och Microsofts inloggning, inne i Hemmet -->
+        <activity
+            android:name=".ConnectActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode" />
+
         <service
             android:name=".NotifListener"
             android:label="@string/app_name"

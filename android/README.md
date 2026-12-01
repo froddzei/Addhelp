@@ -3,6 +3,7 @@
 Appen visar er delade tavla och ger den tillgång till telefonen:
 
 - **Digital assistent** (från version 1.3): välj Hemmet som assistent under **kugghjulet → Håll in sidoknappen**. Håll in knappen och prata så länge du vill. Välj sedan om orden ska till Chefen, ChatGPT eller Gemini. Inget skickas innan dess.
+- **Outlook** (från version 1.6): **kugghjulet → Mejl från Outlook → Koppla Outlook** öppnar Claudes kopplingssida och Microsofts inloggning inne i Hemmet, på samma Claude-konto. Hemmet ser inget lösenord.
 - **Samlar in själv**: nya sms, missade samtal som ingen ringt tillbaka, inspelade samtal (görs om till text på telefonen) och notiser från appar som Outlook, Gmail och Kivra. Privata chattappar är avstängda från början. Inloggningskoder och BankID läses aldrig.
 - **Prata in**: mikrofonen lyssnar tills du själv trycker Klar (från version 1.2). Chefen gör saker av det du sa och visar ett förslag.
 - **Efter samtal**: efter ett samtal som varat mer än en minut kommer en notis. Tryck och säg vad som är viktigt, så föreslår Chefen uppgifter (från version 1.5). Samsungs automatiska samtalsinspelning finns inte i alla regioner, så det här ersätter den.

@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         "claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "cloudflare.com"
     };
     static final long DAY = 86400000L;
-    static final int REQ_FILE = 11, REQ_PERM = 12, REQ_VOICE = 13, REQ_ACCESS = 14, REQ_SETUP = 15;
+    static final int REQ_FILE = 11, REQ_PERM = 12, REQ_VOICE = 13, REQ_ACCESS = 14, REQ_SETUP = 15, REQ_CONNECT = 16;
     static final Pattern CODE_SMS = Pattern.compile(
         "(?is).*(kod|code|verifier|engångs|lösenord|password|bankid|otp).*\\b\\d{4,8}\\b.*");
 
@@ -651,6 +651,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
+        if (req == REQ_CONNECT) {
+            // The board learns about a new connector when it is loaded again.
+            web.reload();
+            ui.postDelayed(new Runnable() {
+                @Override public void run() { synchronized (lock) { pendingCommand = "outlook"; } }
+            }, 4000);
+            return;
+        }
         if (req == REQ_VOICE) {
             if (result == RESULT_OK && data != null) {
                 ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
@@ -741,7 +749,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             lastBridgeContact = System.currentTimeMillis();
-            return "5";
+            return "6";
         }
 
         @JavascriptInterface
@@ -840,6 +848,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openBatterySettings() {
             ui.post(new Runnable() { @Override public void run() { MainActivity.this.openBatterySettings(); } });
+        }
+
+        /** Claude's connector page, with the login Hemmet already has. The person connects Outlook there. */
+        @JavascriptInterface
+        public void connectOutlook() {
+            ui.post(new Runnable() { @Override public void run() {
+                try { startActivityForResult(new Intent(MainActivity.this, ConnectActivity.class), REQ_CONNECT); } catch (Exception ignored) { }
+            } });
         }
 
         @JavascriptInterface

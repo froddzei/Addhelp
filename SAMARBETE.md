@@ -30,7 +30,8 @@ Ber användaren den ena sessionen om något som den andra äger: gör det, men s
 ## Senaste bygge
 
 - **1.5 (versionCode 6)**: commit `8477514`, byggd och signerad i molnet. Notis efter samtal och inställningsguiden "Det här behöver vara på".
-- Publicerad tavla: version 10, med Outlook-läsningen från datorn och inställningsguiden ovanpå (commit `60e0b36`).
+- Publicerad tavla: version 11 (Datorn, 2026-12-01), version 10 plus Koppla Outlook-knappen och tydligare fel. Samma som `hemmet.html` i den här commiten.
+- **Beställt av Datorn: 1.6 (versionCode 7)**, se commit "Koppla Outlook inne i appen". Nytt: `ConnectActivity` (Claudes kopplingssida och Microsofts inloggning i Hemmet) och rättningen för samtal efter varandra.
 - **Nästa bygge: versionCode 7.**
 
 ## Installerat och provat på telefonen (Datorn)
