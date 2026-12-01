@@ -418,7 +418,7 @@ public class MainActivity extends Activity {
         transcribing = true;
         p.edit().putString("transcribeNow", job.optString("name")).putString("recNow", job.toString()).apply();
         Transcriber.run(getApplicationContext(), Uri.parse(job.optString("uri")), new Transcriber.Done() {
-            @Override public void done(String text, String error, boolean later) {
+            @Override public void done(String text, String error, final boolean later) {
                 transcribing = false;
                 p.edit().remove("transcribeNow").remove("recNow").apply();
                 String name = job.optString("name").replaceAll("\\.[A-Za-z0-9]+$", "").replace('_', ' ');
@@ -436,7 +436,13 @@ public class MainActivity extends Activity {
                         p.edit().putString("recFailed", f.toString()).putString("transcribeError", name + ": " + error).apply();
                     } catch (Exception ignored) { }
                 }
-                processRecordings();
+                // The recognizer needs a moment between two calls (error 11 if started at once).
+                ui.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        if (later) retryRecordings(false);
+                        else processRecordings();
+                    }
+                }, later ? 5000 : 2500);
             }
         });
     }

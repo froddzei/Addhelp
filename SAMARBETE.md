@@ -32,3 +32,10 @@ Ber användaren den ena sessionen om något som den andra äger: gör det, men s
 - **1.5 (versionCode 6)**: commit `8477514`, byggd och signerad i molnet. Notis efter samtal och inställningsguiden "Det här behöver vara på".
 - Publicerad tavla: version 10, med Outlook-läsningen från datorn och inställningsguiden ovanpå (commit `60e0b36`).
 - **Nästa bygge: versionCode 7.**
+
+## Installerat och provat på telefonen (Datorn)
+
+- **1.5** installerad 2026-12-01 kl 14.08, ovanpå 1.4. Samma nyckel, alla behörigheter kvar, Hemmet är digital assistent. Undantag från batterisparläget är inte påslaget.
+- Inspelade samtal blir text: den vanliga taligenkänningen (`com.google.android.tts`) klarar svenska offline (motor 0). Androids on-device-motor saknar svenska (felkod 12).
+- Känt fel i 1.5: startas nästa samtal direkt efter det förra blir det felkod 11, och det provas om först nästa gång appen öppnas. Rättat i källan efter 1.5, följer med i nästa bygge.
+- Inte provat: notisen efter samtal, inställningsguiden, Outlook mot ett riktigt konto.
