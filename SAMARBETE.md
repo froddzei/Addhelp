@@ -1,0 +1,34 @@
+# Två sessioner, en gren
+
+Två Claude-sessioner arbetar med Hemmet på grenen `ccr-ac88dd52-3kce51`:
+
+- **Datorn**: sessionen "Installera Hemmet på telefon", som körs på Froddman.
+- **Molnet**: sessionen "Hemuppgifter och ansvar".
+
+Så här undviker vi att krocka.
+
+## Vem gör vad
+
+| | Datorn | Molnet |
+|---|---|---|
+| Tavlan (`hemmet.html`, `index.html`) och publicering av artifacten | **Äger** | Bara om användaren ber om det i molnsessionen |
+| Android-koden (`android/src`, manifest, skript) | **Äger** | Bara om användaren ber om det i molnsessionen |
+| Bygga och signera `android/dist/hemmet.apk` | Beställer | **Gör**: bara molnet har signeringsnyckeln |
+| Installera och testa på telefonen (adb) | **Gör** | Kan inte, når inte hemnätverket |
+
+Ber användaren den ena sessionen om något som den andra äger: gör det, men säg det i commit-meddelandet så att den andra ser det.
+
+## Regler för båda
+
+1. **Hämta först.** `git fetch` och `git pull --ff-only` (eller `git rebase`) innan du ändrar något. Jobba aldrig på en gammal kopia.
+2. **Pusha direkt.** Committa och pusha så fort en ändring är klar, så att den andra ser den. Aldrig `--force`.
+3. **Artifacten = repot.** Publicera bara ovanpå den version som är live (verktyget vägrar annars, slå då ihop ändringarna). Den som publicerar committar `hemmet.html` och `index.html` direkt efteråt, så att repot alltid är det som är publicerat.
+4. **Versioner.** Bara den som bygger höjer versionCode. Senaste bygget och nästa nummer står nedan, uppdatera vid varje bygge.
+5. **Bygga.** Datorn beställer ett bygge med commit-hash. Molnet bygger från exakt den commiten, eller en senare om den bara ändrar dokumentation.
+6. **Meddelanden.** Molnet får inte skicka meddelanden till sessionen på datorn. Molnet svarar därför i commit-meddelanden och i den här filen.
+
+## Senaste bygge
+
+- **1.5 (versionCode 6)**: commit `8477514`, byggd och signerad i molnet. Notis efter samtal och inställningsguiden "Det här behöver vara på".
+- Publicerad tavla: version 10, med Outlook-läsningen från datorn och inställningsguiden ovanpå (commit `60e0b36`).
+- **Nästa bygge: versionCode 7.**
