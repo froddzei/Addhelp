@@ -36,7 +36,7 @@ Ber användaren den ena sessionen om något som den andra äger: gör det, men s
 
 ## Installerat och provat på telefonen (Datorn)
 
-- **1.5** installerad 2026-12-01 kl 14.08, ovanpå 1.4. Samma nyckel, alla behörigheter kvar, Hemmet är digital assistent. Undantag från batterisparläget är inte påslaget.
+- **1.6** installerad 2026-12-01, ovanpå 1.5. Samma nyckel, Hemmet är digital assistent, undantag från batterisparläget är på.
 - Inspelade samtal blir text: den vanliga taligenkänningen (`com.google.android.tts`) klarar svenska offline (motor 0). Androids on-device-motor saknar svenska (felkod 12).
-- Känt fel i 1.5: startas nästa samtal direkt efter det förra blir det felkod 11, och det provas om först nästa gång appen öppnas. Rättat i källan efter 1.5, följer med i nästa bygge.
-- Inte provat: notisen efter samtal, inställningsguiden, Outlook mot ett riktigt konto.
+- Känt fel i 1.5: startas nästa samtal direkt efter det förra blir det felkod 11, och det provas om först nästa gång appen öppnas. Rättat i 1.6, inte provat igen.
+- Inte provat: notisen efter samtal, Koppla Outlook i appen, Outlook mot ett riktigt konto.
