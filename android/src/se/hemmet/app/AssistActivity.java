@@ -163,7 +163,7 @@ public class AssistActivity extends Activity {
     private void show() {
         String all = partial.isEmpty() ? said : said.isEmpty() ? partial : said + " " + partial;
         if (all.isEmpty()) {
-            words.setText(about != null ? "Säg vad ni kom överens om och vad som behöver göras." : "Säg vad som behöver göras, eller vad du undrar.");
+            words.setText(about != null ? "Säg vad ni kom överens om och vad som behöver göras." : "Fråga något, eller säg vad som ska göras.");
             words.setTextColor(muted);
         } else if (!all.contentEquals(words.getText())) {
             words.setText(all);
@@ -201,6 +201,20 @@ public class AssistActivity extends Activity {
         said = "";
         Toast.makeText(this, "Sparat. Det ligger kvar i Hemmet.", Toast.LENGTH_SHORT).show();
         return true;
+    }
+
+    /** A question: Hemmet answers it (and reads the answer aloud). Nothing is saved as a task. */
+    private void toAsk() {
+        afterLastWords(new Runnable() {
+            @Override public void run() {
+                String t = said.trim();
+                if (t.isEmpty()) { leaving = false; paused = false; listen(); return; }
+                Store.add(AssistActivity.this, "fråga", "", t, System.currentTimeMillis(), null);
+                said = "";
+                go(new Intent(AssistActivity.this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            }
+        });
     }
 
     private void toChefen() {
@@ -378,9 +392,18 @@ public class AssistActivity extends Activity {
         sp.bottomMargin = dp(10);
         panel.addView(scroll, sp);
 
-        panel.addView(button("Klar, ge till Chefen", accent, accentInk, new View.OnClickListener() {
+        // Two choices: a question gets an answer, anything else is kept as something to do.
+        Button save = button(about != null ? "Spara anteckningen" : "Spara som att göra", accent, accentInk, new View.OnClickListener() {
             @Override public void onClick(View v) { toChefen(); }
-        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        });
+        if (about != null) {
+            panel.addView(save, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            Button ask = button("Fråga", accent, accentInk, new View.OnClickListener() {
+                @Override public void onClick(View v) { toAsk(); }
+            });
+            panel.addView(row(ask, save), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
 
         Button gpt = has(CHATGPT) ? button("ChatGPT", soft, fg, new View.OnClickListener() {
             @Override public void onClick(View v) { toApp(CHATGPT, "ChatGPT"); }

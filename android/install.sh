@@ -9,8 +9,20 @@ PKG=se.hemmet.app
 if [ $# -ge 3 ]; then adb pair "${1%:*}:$2" "$3"; fi
 if [ $# -ge 1 ]; then adb connect "$1"; fi
 adb wait-for-device
-adb install -r dist/hemmet.apk
-for p in READ_SMS READ_CALL_LOG READ_CONTACTS READ_CALENDAR RECORD_AUDIO READ_MEDIA_AUDIO POST_NOTIFICATIONS; do
+if ! out=$(adb install -r dist/hemmet.apk 2>&1); then
+  echo "$out"
+  if echo "$out" | grep -qE "UPDATE_INCOMPATIBLE|signatures do not match"; then
+    # Ny signeringsnyckel (från version 1.7): den gamla appen måste bort först. Tavlan finns kvar i molnet.
+    echo "Appen är signerad med en ny nyckel. Tar bort den gamla och installerar igen …"
+    adb uninstall $PKG
+    adb install dist/hemmet.apk
+  else
+    exit 1
+  fi
+else
+  echo "$out"
+fi
+for p in READ_SMS READ_CALL_LOG READ_CONTACTS READ_CALENDAR RECORD_AUDIO READ_MEDIA_AUDIO POST_NOTIFICATIONS ACCESS_COARSE_LOCATION; do
   adb shell pm grant $PKG android.permission.$p 2>/dev/null || echo "Kunde inte ge $p (äldre Android?)"
 done
 adb shell cmd notification allow_listener $PKG/$PKG.NotifListener || true

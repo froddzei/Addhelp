@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
 
     static final String[] ACCESS = {
         "android.permission.READ_SMS", "android.permission.READ_CALL_LOG", "android.permission.READ_CONTACTS",
-        "android.permission.READ_CALENDAR", "android.permission.RECORD_AUDIO"
+        "android.permission.READ_CALENDAR", "android.permission.RECORD_AUDIO", "android.permission.ACCESS_COARSE_LOCATION"
     };
 
     // ---------- setup guide: turns on, one step at a time, everything Hemmet needs ----------
@@ -735,6 +735,22 @@ public class MainActivity extends Activity {
         });
     }
 
+    void openClaude(String t) {
+        final String pkg = "com.anthropic.claude";
+        Intent s = new Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(pkg).putExtra(Intent.EXTRA_TEXT, t);
+        try {
+            if (s.resolveActivity(getPackageManager()) != null) { startActivity(s); return; }
+            Intent l = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (l == null) { toast("Claude-appen finns inte på telefonen."); return; }
+            ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("Hemmet", t));
+            startActivity(l);
+            toast("Frågan är kopierad. Klistra in den i Claude.");
+        } catch (Exception e) {
+            toast("Claude-appen gick inte att öppna.");
+        }
+    }
+
     void toast(final String msg) {
         ui.post(new Runnable() {
             @Override public void run() { Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show(); }
@@ -749,7 +765,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String version() {
             lastBridgeContact = System.currentTimeMillis();
-            return "6";
+            return "7";
         }
 
         @JavascriptInterface
@@ -783,6 +799,7 @@ public class MainActivity extends Activity {
                 o.put("notifAccess", notifAccessEnabled());
                 o.put("assistant", isAssistant());
                 o.put("battery", batteryOk());
+                o.put("location", Weather.hasLocationPermission(MainActivity.this));
                 o.put("setupRunning", setupRunning);
                 o.put("sources", Store.sources(MainActivity.this));
                 o.put("apps", Store.apps(MainActivity.this));
@@ -856,6 +873,23 @@ public class MainActivity extends Activity {
             ui.post(new Runnable() { @Override public void run() {
                 try { startActivityForResult(new Intent(MainActivity.this, ConnectActivity.class), REQ_CONNECT); } catch (Exception ignored) { }
             } });
+        }
+
+        /** Weather for "Fråga". Without a place, the phone's rough position (asks for it once). */
+        @JavascriptInterface
+        public String weather(String place) {
+            if ((place == null || place.trim().isEmpty()) && !Weather.hasLocationPermission(MainActivity.this)) {
+                ui.post(new Runnable() { @Override public void run() {
+                    withPermission("android.permission.ACCESS_COARSE_LOCATION", new Runnable() { @Override public void run() { } });
+                } });
+            }
+            return Weather.get(MainActivity.this, place);
+        }
+
+        /** Hands a question to the Claude app, which can search the web. */
+        @JavascriptInterface
+        public void openClaude(final String text) {
+            ui.post(new Runnable() { @Override public void run() { MainActivity.this.openClaude(text == null ? "" : text); } });
         }
 
         @JavascriptInterface

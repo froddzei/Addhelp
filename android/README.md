@@ -10,6 +10,7 @@ Appen visar er delade tavla och ger den tillgång till telefonen:
 - **Det här behöver vara på**: under kugghjulet visar Hemmet vilka inställningar som saknas. **Slå på allt** går igenom dem en i taget. Appen frågar också själv, högst en gång om dagen.
 - **Kalender**: händelser de närmaste två veckorna, även från Outlook om kalendersynk är på i Outlook-appen.
 - **Dela till Hemmet**: mejl från Outlook, sms eller en samtalsutskrift. Tryck Dela och välj Hemmet, så läser Chefen texten och föreslår uppgifter.
+- **Sidoknappen**: håll in den och säg något. **Fråga** ger ett svar som också läses upp, till exempel vädret. **Spara som att göra** låter Chefen göra uppgifter av det (från version 1.7).
 - **Påminnelser**: telefonen säger till om dagens sysslor vid valda tider, när tiden är ute i Nu-läget, och en gång i veckan om att planera (går att stänga av).
 - **Uppläsning**: Nu-läget kan läsa upp tid och nästa syssla.
 

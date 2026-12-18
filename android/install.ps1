@@ -7,8 +7,15 @@ $pkg = "se.hemmet.app"
 if (-not (Test-Path $Apk)) { $Apk = Join-Path $PSScriptRoot "dist\hemmet.apk" }
 if ($Phone) { adb connect $Phone }
 adb wait-for-device
-adb install -r $Apk
-foreach ($p in "READ_SMS","READ_CALL_LOG","READ_CONTACTS","READ_CALENDAR","RECORD_AUDIO","READ_MEDIA_AUDIO","POST_NOTIFICATIONS") {
+$out = (adb install -r $Apk 2>&1 | Out-String)
+Write-Host $out
+if ($out -match "UPDATE_INCOMPATIBLE|signatures do not match") {
+  # Ny signeringsnyckel (från version 1.7): den gamla appen måste bort först. Tavlan finns kvar i molnet.
+  Write-Host "Appen är signerad med en ny nyckel. Tar bort den gamla och installerar igen …"
+  adb uninstall $pkg
+  adb install $Apk
+}
+foreach ($p in "READ_SMS","READ_CALL_LOG","READ_CONTACTS","READ_CALENDAR","RECORD_AUDIO","READ_MEDIA_AUDIO","POST_NOTIFICATIONS","ACCESS_COARSE_LOCATION") {
   adb shell pm grant $pkg "android.permission.$p"
 }
 adb shell cmd notification allow_listener "$pkg/$pkg.NotifListener"

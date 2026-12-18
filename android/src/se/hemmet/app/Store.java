@@ -66,7 +66,7 @@ final class Store {
         try {
             JSONObject o = new JSONObject(prefs(c).getString("sources", "{}"));
             if (!o.has("sms")) o.put("sms", true);
-            if (!o.has("calls")) o.put("calls", true);
+            if (!o.has("calls")) o.put("calls", false); // missed calls are rarely worth saving
             if (!o.has("recordings")) o.put("recordings", true);
             if (!o.has("apps")) o.put("apps", new JSONObject());
             return o;
